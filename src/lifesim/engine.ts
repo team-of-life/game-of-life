@@ -1,7 +1,7 @@
 import { COUNTRIES, DATA_NOTE, countryById } from '../sim/countries.ts';
 import { band, leaveLock, pensionLock, schoolLock, workLock } from '../sim/odds.ts';
 import type { Lock } from '../sim/odds.ts';
-import { boyShare, real } from '../sim/realdata.ts';
+import { boyShare, drawCause, drawDeathAge, real, sexKey } from '../sim/realdata.ts';
 import { normal, normalizeSeed, pick, stream, weighted } from '../sim/rng.ts';
 import type { Rng } from '../sim/rng.ts';
 import type { Life as LegacyLife, WorldEventKind } from '../sim/types.ts';
@@ -93,8 +93,8 @@ interface State {
   traits: Trait[];
   aptitude: Aptitude;
   luck: { school: number; work: number; leave: number; pension: number };
-  /** Standard-normal draw that places this life around life expectancy. */
-  fate: number;
+  /** Age at death drawn from the country's life table for this sex and household. */
+  tableAge: number;
   age: number;
   stage: StageDef;
   place: Place;
@@ -115,7 +115,8 @@ interface State {
   seen: Set<string>;
   seenThisStage: Set<string>;
   typical: Map<StageId, Typical> | null;
-  dead: { age: number; cause: string } | null;
+  /** `chosen`: the death followed from a card the player took, not from the life table. */
+  dead: { age: number; cause: string; chosen: boolean } | null;
   trace: { decisions: DecisionTrace[]; crises: number; strained: number; softened: number; habits: number; seconds: number; stages: { stage: StageId; stats: Stats; savings: number }[] };
 }
 
@@ -268,18 +269,19 @@ function moneyOf(s: State): Money {
 
 // ── Length of life ─────────────────────────────────────────────
 
+/** Life expectancy at birth for this country and sex, from the team data. */
 function expectedAge(s: State): number {
-  return s.country.society.lifeExpectancy.value + (s.wealth - 3) * TUNING.death.perWealth;
+  return real(s.country.iso3)[sexKey(s.sex)].e0;
 }
 
 /** The age this life is heading for, given its Health right now. */
 function fatedAge(s: State): number {
   const d = TUNING.death;
-  return expectedAge(s) + d.spread * s.fate + d.perHealth * (s.stats.health - s.refHealth);
+  return s.tableAge + d.perHealth * (s.stats.health - s.refHealth);
 }
 
-function die(s: State, age: number, cause: string) {
-  s.dead = { age: clamp(Math.round(age), s.age, TUNING.death.oldest), cause };
+function die(s: State, age: number, cause: string, chosen = false) {
+  s.dead = { age: clamp(Math.round(age), s.age, TUNING.death.oldest), cause, chosen };
   s.age = s.dead.age;
 }
 
@@ -558,9 +560,11 @@ function drawDecision(s: State, type: SlotType, slot: number): DecisionDef | nul
     const world = drawWorldEvent(s, rng);
     if (world) return world;
   }
-  const pool = candidates(s, type).filter((d) => !d.world);
+  let pool = candidates(s, type).filter((d) => !d.world);
+  // When every turning point is settled, an ordinary day takes the slot.
+  if (pool.length === 0 && type === 'turning') pool = candidates(s, 'everyday');
   if (pool.length === 0) return null;
-  return weighted(rng, pool, (d) => (type === 'turning' ? (d.priority ?? 1) ** 2 : (d.weight ?? 1)));
+  return weighted(rng, pool, (d) => (d.type === 'turning' ? (d.priority ?? 1) ** 2 : (d.weight ?? 1)));
 }
 
 /** Ages at which a stage's decisions fall, spread across its first years. */
@@ -610,7 +614,7 @@ function born(seedText: string, opts: LifeOptions): State {
     traits,
     aptitude,
     luck: { school: luck(), work: luck(), leave: luck(), pension: luck() },
-    fate: normal(stream(seed, 'fate')),
+    tableAge: drawDeathAge(country.iso3, sex, wealth, stream(seed, 'fate')),
     age: 0,
     stage: STAGES[0],
     place: 'home',
@@ -847,13 +851,17 @@ function endingViews(s: State): { keep: View | null; ending: (kept: Mark | null)
     const expected = Math.round(expectedAge(s));
     const diff = s.dead!.age - expected;
     const lines: Line[] = [
-      { text: `${s.name} ${s.family} lived ${s.dead!.age} years. ${s.dead!.cause}` },
-      { text: `From this birth, a typical life lasts about ${expected} years. Yours was ${diff === 0 ? 'exactly that' : `${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'year' : 'years'} ${diff > 0 ? 'longer' : 'shorter'}`}.` },
+      { text: `${s.name} ${s.family} lived ${s.dead!.age === 0 ? 'less than a year' : s.dead!.age === 1 ? '1 year' : `${s.dead!.age} years`}. ${s.dead!.cause}` },
+      { text: `Life expectancy for a ${s.sex === 'female' ? 'girl' : 'boy'} born in ${s.country.name} is ${expected} years. Yours was ${diff === 0 ? 'exactly that' : `${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'year' : 'years'} ${diff > 0 ? 'longer' : 'shorter'}`}.` },
     ];
+    if (!s.dead!.chosen) {
+      const cause = drawCause(s.country.iso3, s.sex, s.dead!.age, stream(s.seed, 'cause'));
+      lines.push({ text: `Cause, drawn from what ${s.sex === 'female' ? 'women and girls' : 'men and boys'} of that age die of in ${s.country.name}: ${cause.toLowerCase()}.` });
+    }
     if (typical) {
       const more = (k: StatKey) => (s.stats[k] > typical.stats[k] ? 'more' : s.stats[k] < typical.stats[k] ? 'less' : null);
       const parts: string[] = [];
-      if (more('bonds')) parts.push(`${more('bonds')} people around you`);
+      if (more('bonds')) parts.push(`${more('bonds') === 'more' ? 'more' : 'fewer'} people around you`);
       if (Math.abs(s.savings - typical.savings) > 0.1 * baseIncome(s.country)) parts.push(`${s.savings > typical.savings ? 'more' : 'less'} money`);
       if (more('knowledge')) parts.push(`${more('knowledge')} learning`);
       if (more('joy')) parts.push(`${more('joy')} joy`);
@@ -870,7 +878,7 @@ function endingViews(s: State): { keep: View | null; ending: (kept: Mark | null)
     for (const m of s.marks) lines.push({ mark: m.kind, text: `Age ${m.age}: ${m.text}` });
     const soc = s.country.society;
     const sources = new Set([soc.lifeExpectancy.source, soc.secondaryCompletion[s.sex].source, soc.womenInPaidWork.source, s.country.economy.pension.source]);
-    lines.push({ text: `Sources: ${[...sources].join('; ')}. ${DATA_NOTE} Money amounts are scaled by GDP per person at purchasing power parity and by each fifth's share of income (World Bank WDI); they are not measured earnings.`, small: true });
+    lines.push({ text: `Sources: ${[...sources].join('; ')}. ${DATA_NOTE} Money amounts are scaled by GDP per person at purchasing power parity and by each fifth's share of income (World Bank WDI); they are not measured earnings. Age at death is drawn from the country's life table (UN World Population Prospects 2024) and moved by Health; causes of death are from the WHO Global Health Estimates 2019.`, small: true });
     s.trace.seconds += TUNING.seconds.ending;
     return view(s, 'ending', `A life, ${s.dead!.age} years`, lines);
   };
@@ -890,6 +898,12 @@ export function* life(seedText: string, opts: LifeOptions = {}, snapshots?: Stat
 
   outer: for (let i = 0; i < STAGES.length; i++) {
     const stage = STAGES[i];
+    if (i === 0 && s.tableAge < stage.from) {
+      // The life tables hold the deaths of small children too. These lives end before any choice.
+      s.trace.stages.push({ stage: stage.id, stats: { ...s.stats }, savings: s.savings });
+      die(s, s.tableAge, 'You died before you were old enough to choose anything.');
+      break;
+    }
     if (i === 0) s.age = stage.from;
     s.stage = stage;
     s.trace.stages.push({ stage: stage.id, stats: { ...s.stats }, savings: s.savings });
@@ -967,7 +981,7 @@ export function* life(seedText: string, opts: LifeOptions = {}, snapshots?: Stat
       s.trace.seconds += TUNING.seconds[def.type];
       s.overlay = [];
       if (!won && o.fatal) {
-        die(s, s.age, fill(s, outcome.result));
+        die(s, s.age, fill(s, outcome.result), true);
         break outer;
       }
       yield view(s, 'result', fill(s, def.title), shown, changesSince(s, after));

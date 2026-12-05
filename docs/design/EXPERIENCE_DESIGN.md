@@ -1,8 +1,9 @@
-# Experience design, version 3
+# Experience design, version 4
 
 Working design for the life game discussed in #architecture (thread e41ce35d).
 Scope: what the player experiences. How the app is built is decided in a separate thread.
-Wireframe: `INTERFACE_WIREFRAME.png` in this folder.
+Wireframe: `INTERFACE_WIREFRAME.png` in this folder (version 2; it still draws Money as a bar).
+The design is built as a text-only simulation in `src/lifesim/`. See `SIMULATION.md`. Where this document and the simulation differ, the simulation is newer.
 
 ## Decided by Flo
 
@@ -17,6 +18,21 @@ Wireframe: `INTERFACE_WIREFRAME.png` in this folder.
 - Decisions are reflected in stats, shown at the top under the timeline, with the interface kept clean.
 - There are more decisions than in version 2, and their effects are visible in the experience.
 - A system rewards or punishes the player throughout the life, based on their decisions.
+- The player can see how much money they have.
+- The numbers come from the team's data in the repository, not from figures gathered for the design.
+
+## What changed from version 3
+
+Version 4 is the design as the simulation plays it.
+
+- **Money is an amount.** The player sees savings and income per year in dollars, beside four bars. The scale is each country's GDP per person and each fifth's share of income. These are not measured earnings.
+- **The length of a life comes from the life tables** for the country, sex and household, moved by Health. Small children die at the rates the data gives, so about 1 life in 25 ends before the first decision.
+- **The ending names a cause of death**, drawn from what people of that age and sex die of in the country.
+- **Stage ages changed**: later life is 50 to 64, old age is 65 and over.
+- **Young adulthood and midlife hold two turning points each**, because partner, work, children and care compete there. A life still has 18 decisions.
+- **Bonds fade every time the years pass**, and faster when the circle is wide. Without this, every life ended surrounded by people.
+- **A fifth crisis**: holding more lasting things than a life has room for forces the player to give one up.
+- **Births are drawn from 217 countries.** Eight have hand-written detail; the others take their region's.
 
 ## What changed from version 2
 
@@ -46,24 +62,24 @@ Wireframe: `INTERFACE_WIREFRAME.png` in this folder.
 
 That is 18 decisions and about eight and a half minutes for a full life. These times are estimates until someone plays it. If it runs long, the first thing to cut is the everyday choice in old age.
 
-The six stages: childhood (5 to 11), adolescence (12 to 17), young adulthood (18 to 29), midlife (30 to 49), later life (50 to 69), old age (70 and over).
+The six stages: childhood (5 to 11), adolescence (12 to 17), young adulthood (18 to 29), midlife (30 to 49), later life (50 to 64), old age (65 and over).
 
 Each stage has the same beats:
 
 1. **Arrival** (5 s). The scene shows your age, the home and who is there.
-2. **Three decisions** (about 55 s): usually one turning point, one everyday choice and one event.
+2. **Three decisions** (about 55 s): usually one turning point, one everyday choice and one event. Young adulthood and midlife hold two turning points and one event.
 3. **The years pass** (10 s). The stats move on their own, as described below.
 
 Lives end at the rates the data gives, shifted by Health, so some sessions are much shorter. Death, illness and violence are never shown in detail, and a gentler setting leaves out the hardest moments. (My decision; Flo can override.)
 
-## The five stats
+## The stats
 
-Each stat runs from 0 to 10 and is drawn as a small bar under the life line, with no digits.
+Health, Bonds, Knowledge and Joy run from 0 to 10 and are drawn as small bars under the life line. Money is shown beside them as an amount: savings, and income per year.
 
 | Stat | What it stands for | What it does |
 |---|---|---|
 | **Health** | The condition of body and mind | Sets the odds of illness and the length of the life |
-| **Money** | What your household can afford | Opens doors that cost something; pays for care and schooling where those cost money |
+| **Money** | Savings and yearly income, in dollars | Opens doors that cost something; pays for care and schooling where those cost money |
 | **Bonds** | The people who would show up for you | Softens blows; decides who is there at the end |
 | **Knowledge** | Schooling and skill | Opens work and study; sets how fast Money grows |
 | **Joy** | How the life feels from inside | Slows the decline of Health; when low, fewer choices are offered |
@@ -187,7 +203,7 @@ Designed first for a phone held upright; it also works on a wide screen. (My ass
 From top to bottom, always in the same place:
 
 1. **The life line.** Age and place, and a thin line from birth to now. Each decision or event adds one mark: a square for given, a ring for happened, a filled dot for chosen.
-2. **The stats.** Five small bars in one row, each with its name and its typical mark. No digits. A stat that just moved is drawn heavier with an arrow above it.
+2. **The stats.** Four small bars in one row, each with its name and its typical mark, and Money as an amount beside them. A stat that just moved is drawn heavier with an arrow above it.
 3. **The scene.** One illustrated view of your home and surroundings, with the people in your life and the things you chose.
 4. **The moment.** One sentence and the cards.
 
@@ -203,9 +219,9 @@ From top to bottom, always in the same place:
 
 ### The ending
 
-The life line opens into the whole life as a list. Above it, the five stats as they ended, each against its typical mark, and the length of the life against the typical length. One sentence sums it up ("Four years longer than typical, with more people and less money"). The player keeps one moment. Then: who remembers you, and be born again.
+The life line opens into the whole life as a list. Above it, the stats and money as they ended, each against its typical mark, the length of the life against life expectancy, and the cause of death. One sentence sums it up ("Four years longer than typical, with more people and less money"). The player keeps one moment. Then: who remembers you, and be born again.
 
-There is no single total. The five bars against their typical marks are the result. (My decision; a total would rank lives against each other, and mostly rank birthplaces. Flo can override.)
+There is no single total. The stats against their typical marks are the result. (My decision; a total would rank lives against each other, and mostly rank birthplaces. Flo can override.)
 
 ## Where uniqueness comes from
 
@@ -248,8 +264,8 @@ Rules for the profile:
 - Web browser as the platform; phone held upright first.
 - A 2D illustrated scene, assembled from parts.
 - The twin: after a life, replay the same person from a different drawn birthplace.
-- My handling of early deaths.
-- Five stats with these names, on a scale of 0 to 10.
+- Early deaths: a life can end before the first decision, at the rate the data gives. Nothing softens or skips this yet.
+- Four stats with these names (Health, Bonds, Knowledge, Joy) on a scale of 0 to 10, with Money as an amount.
 - No single total at the end.
 - **Partners where law or custom restricts them** (asked, not yet answered). My working default: the game follows the data. Where a marriage is arranged, the turning point is how you answer it (accept, delay, refuse), each with its cost. Where a relationship is illegal, the card is offered with its legal risk stated and sourced.
 

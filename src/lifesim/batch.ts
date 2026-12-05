@@ -110,14 +110,22 @@ export function report(opts: BatchOptions): string {
     '',
   );
 
-  say('2. Length of life against the data (random choices)');
+  // Births follow the world's, so most countries get few lives. The tables show the most common ones.
+  const born = (id: string) => random.filter((r) => r.country === id).length;
+  const shown = COUNTRIES.filter((c) => born(c.id) > 0).sort((a, b) => born(b.id) - born(a.id)).slice(0, 12);
+  const drawn = new Set(random.map((r) => r.country)).size;
+
+  say(`2. Length of life against the data (random choices; the 12 countries with most births, of ${drawn} drawn)`);
   say(
     ...table(
-      ['Country', 'Lives', 'Life expectancy', 'Simulated mean', 'Died before 18', 'Died before 50'],
-      COUNTRIES.map((c) => {
-        const mine = random.filter((r) => r.country === c.id);
-        return [c.name, mine.length, c.society.lifeExpectancy.value, mine.length ? fixed(mean(mine.map((r) => r.deathAge))) : '-', pct(mine.filter((r) => r.deathAge < 18).length, mine.length), pct(mine.filter((r) => r.deathAge < 50).length, mine.length)];
-      }),
+      ['Country', 'Lives', 'Life expectancy', 'Simulated mean', 'Died before 5', 'Died before 18', 'Died before 50'],
+      [
+        ...shown.map((c): (string | number)[] => {
+          const mine = random.filter((r) => r.country === c.id);
+          return [c.name, mine.length, c.society.lifeExpectancy.value, fixed(mean(mine.map((r) => r.deathAge))), pct(mine.filter((r) => r.deathAge < 5).length, mine.length), pct(mine.filter((r) => r.deathAge < 18).length, mine.length), pct(mine.filter((r) => r.deathAge < 50).length, mine.length)];
+        }),
+        ['All births', n, fixed(mean(random.map((r) => r.expected))), fixed(mean(random.map((r) => r.deathAge))), pct(random.filter((r) => r.deathAge < 5).length, n), pct(random.filter((r) => r.deathAge < 18).length, n), pct(random.filter((r) => r.deathAge < 50).length, n)],
+      ],
     ).map((l) => `   ${l}`),
     '',
   );
@@ -161,7 +169,7 @@ export function report(opts: BatchOptions): string {
   say(
     ...table(
       ['Country', 'Typical income', 'Savings at death: low', 'median', 'high', 'Died in debt'],
-      COUNTRIES.map((c) => {
+      shown.map((c) => {
         const mine = random.filter((r) => r.country === c.id).map((r) => r.savings);
         return [c.name, formatMoney(baseIncome(c)), formatMoney(quantile(mine, 0.1)), formatMoney(quantile(mine, 0.5)), formatMoney(quantile(mine, 0.9)), pct(mine.filter((x) => x < 0).length, mine.length)];
       }),

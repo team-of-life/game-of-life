@@ -499,6 +499,15 @@ export const TURNING: DecisionDef[] = [
         result: 'You and {partner} move somewhere with no steps and a patch of sun.',
         price: 'Most of what you owned would not fit.',
       },
+      {
+        id: 'among-people',
+        label: 'A room where there are people',
+        when: [{ lacks: 'children' }, { noCast: 'friend' }, { noCast: 'partner' }],
+        cost: 0.1,
+        effects: { bonds: 2, joy: -1 },
+        result: 'You give up the house for a room above the market. There are voices on the stairs all day.',
+        price: 'None of it is yours.',
+      },
     ],
   },
   {

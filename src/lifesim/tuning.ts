@@ -109,10 +109,12 @@ export const TUNING = {
   },
 
   death: {
-    /** Spread of age at death around life expectancy, in years. */
+    /**
+     * The player's age at death is drawn from the country's life table for
+     * their sex and household (`drawDeathAge` in `src/sim/realdata.ts`).
+     * This spread is only for the other people in the life.
+     */
     spread: 11,
-    /** Years of life per fifth of household wealth above or below the middle. */
-    perWealth: 3,
     /** Years of life per point of Health above or below the uneventful path. */
     perHealth: 1.5,
     oldest: 104,
