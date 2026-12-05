@@ -67,6 +67,7 @@ button { font: inherit; color: inherit; }
 
 /* ── Play: scene + event panel ──────────────────────────── */
 .play { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 20px; max-width: 1400px; margin: 0 auto; padding: 20px 28px 0; align-items: start; }
+.scene-col { position: sticky; top: 76px; }
 .stage { background: #0c1410; border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-up); border: 3px solid var(--forest); }
 .stage canvas { display: block; width: 100%; aspect-ratio: 16 / 10; image-rendering: pixelated; cursor: pointer; }
 .where { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700; color: var(--on-green); background: var(--forest); }
@@ -297,73 +298,3 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .sbar .bar b { transition: none; } }
 .simlines li { grid-template-columns: 16px 1fr; }
 .simlines li small { display: block; font-size: 13px; color: var(--on-green-dim); margin-top: 2px; }
-
-/* ── Game clock row: always under the status strip ───────── */
-.clockrow { background: var(--cream); border-bottom: 1.5px solid var(--sand); }
-.clockbar { max-width: 1400px; margin: 0 auto; padding: 8px 28px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.clockbar button { border: 0; cursor: pointer; font-weight: 800; font-size: 14px; }
-.clockbar .ic { width: 16px; height: 16px; }
-.play-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: var(--forest); color: #fff; box-shadow: 0 2px 0 #0f2a1e; }
-.play-btn .ic { fill: currentColor; stroke: none; }
-.play-btn[aria-pressed="true"] { background: var(--gold); color: var(--ink); box-shadow: 0 2px 0 var(--gold-deep); }
-.speeds { display: flex; gap: 2px; padding: 3px; background: var(--paper); border: 1.5px solid var(--sand); border-radius: 999px; }
-.speeds button { background: none; color: var(--muted); padding: 4px 10px; border-radius: 999px; }
-.speeds button:hover { color: var(--ink); }
-.speeds button[aria-pressed="true"] { background: var(--forest); color: #fff; }
-.toggle, .clockbar .skip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--paper); color: var(--ink); border: 1.5px solid var(--sand) !important; }
-.toggle[aria-pressed="true"] { background: #dff0e3; border-color: var(--forest-3) !important; color: var(--forest); }
-.clockbar .skip { background: var(--gold); border-color: var(--gold-deep) !important; }
-.rate { margin-left: auto; font-size: 12.5px; color: var(--muted); font-weight: 700; }
-.autobar { flex: 1; min-width: 80px; max-width: 220px; height: 6px; border-radius: 99px; background: #ffffff26; overflow: hidden; }
-.autobar i { display: block; height: 100%; width: 0; background: var(--gold); }
-.held-h { margin: 18px 0 0; }
-
-/* ── Game clock ─────────────────────────────────────────── */
-.title small { font-size: .55em; font-weight: 700; color: var(--on-green-dim); }
-.years-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 800; color: var(--on-green-dim); margin-bottom: 6px; }
-.years-track { height: 12px; border-radius: 99px; background: #00000030; overflow: hidden; }
-.years-track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--leaf), var(--gold)); transition: width .12s linear; }
-.feed { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; }
-.feed li { background: #ffffff0f; border-radius: 10px; padding: 9px 14px; font-size: 15px; font-style: italic; color: var(--on-green); animation: feedin .5s ease both; }
-@keyframes feedin { from { opacity: 0; transform: translateY(6px); } }
-.kept-note { display: flex; gap: 10px; align-items: flex-start; border-left-color: var(--gold); margin-top: 16px; }
-.kept-note .ic { color: var(--gold); margin-top: 2px; }
-
-/* Decision popup: the clock stops and the choice comes to you */
-body.has-modal { overflow: hidden; }
-.modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #0f2a1ecc; backdrop-filter: blur(3px); animation: fadein .25s ease both; overflow-y: auto; }
-.modal { width: min(620px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; background: radial-gradient(120% 60% at 100% 0%, #2f6b4d 0%, transparent 60%), var(--forest); color: var(--on-green); border-radius: 22px; padding: 22px 24px 24px; box-shadow: 0 30px 60px -20px #000a, 0 0 0 1.5px #ffffff26 inset; animation: popin .35s cubic-bezier(.2, 1.3, .4, 1) both; }
-.modal-top { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; color: var(--on-green-dim); }
-.bell { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); animation: ring 1s ease .3s 2; }
-.bell .ic { width: 20px; height: 20px; }
-.modal .title { margin-top: 14px; }
-.hint { margin: 14px 0 0; font-size: 13px; color: var(--on-green-dim); font-weight: 600; text-align: center; }
-@keyframes fadein { from { opacity: 0; } }
-@keyframes popin { from { opacity: 0; transform: translateY(24px) scale(.96); } }
-@keyframes ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
-
-
-/* Layout at every width */
-.belt { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (min-width: 1101px) and (min-height: 860px) { .scene-col { position: sticky; top: 84px; } }
-@media (max-width: 1100px) { .belt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .status .sbar .bar { width: 64px; } }
-@media (max-width: 640px) {
-  .belt { grid-template-columns: 1fr; }
-  .clockbar { padding: 8px 14px; gap: 6px; }
-  .play-btn span, .toggle span { display: none; }
-  .rate { display: none; }
-  .clockbar .skip { margin-left: auto; }
-  .modal-back { padding: 0; place-items: end stretch; }
-  .modal { width: 100%; max-height: 92vh; border-radius: 22px 22px 0 0; padding: 18px 16px 22px; }
-}
-@media (prefers-reduced-motion: reduce) { .years-track i { transition: none; } .modal, .modal-back, .bell, .feed li { animation: none; } }
-@media (max-width: 640px) {
-  .status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 10px 14px; }
-  .status > *, .status > :first-child { padding: 0; border-left: 0; margin: 0; }
-  .status > :first-child, .status .money { grid-column: 1 / -1; }
-  .status .sbar { display: grid; grid-template-columns: 1fr auto; row-gap: 3px; }
-  .status .sbar > span:first-child { display: block; font-size: 12.5px; }
-  .status .sbar .bar { grid-column: 1 / -1; grid-row: 2; width: 100%; }
-  .status .sbar .mv { grid-column: 2; grid-row: 1; }
-}

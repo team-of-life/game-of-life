@@ -10,8 +10,7 @@ import WORLD from '../../data/game/index.json';
 import { birthRecord, revealMarkup, runReveal } from './birth';
 import { real, REAL_SOURCES } from '../sim/realdata';
 
-/** `live`: the years run on the clock up to the age of the view the session has already moved to. */
-type Screen = { kind: 'start' } | { kind: 'reveal' } | { kind: 'birth' } | { kind: 'sim' } | { kind: 'live'; from: number; to: number };
+type Screen = { kind: 'start' } | { kind: 'reveal' } | { kind: 'birth' } | { kind: 'sim' };
 
 const app = document.getElementById('app')!;
 let life: Life | null = null;
@@ -24,26 +23,6 @@ let lastMoment = { decision: '', label: '' };
 const view = (): View | null => session?.view ?? null;
 const abroad = () => /^abroad/.test(view()?.status.where ?? '');
 const sceneLife = (): Life => ({ ...life!, place: abroad() ? 'abroad' : 'home' });
-
-// ── Game clock ────────────────────────────────────────────────
-// Age runs on its own between moments. At 1× a year of life takes SEC_PER_YEAR seconds.
-// When the clock reaches a decision it stops and the decision pops up.
-const SEC_PER_YEAR = 2.5;
-const SPEEDS = [1, 2, 4, 8, 16] as const;
-const stored = Number(localStorage.getItem('speed'));
-const clock = {
-  age: 0,
-  speed: (SPEEDS as readonly number[]).includes(stored) ? stored : 2,
-  paused: false,
-  /** Auto mode moves on from screens that need no choice after a short read. */
-  auto: localStorage.getItem('auto') === '1',
-  last: 0,
-  autoFor: null as View | null,
-  autoT0: 0,
-};
-const AUTO_READ = 7;
-const baseTitle = document.title;
-const shownAge = () => (screen.kind === 'live' ? Math.floor(clock.age) : view()?.status.age ?? 0);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -60,57 +39,7 @@ let playing = { id: '', t0: 0 };
 const HOLD = 1.5;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastFrame = 0;
-function tickClock(ms: number) {
-  const dt = clock.last ? Math.min(1, (ms - clock.last) / 1000) : 0;
-  clock.last = ms;
-  if (clock.paused) return;
-  if (screen.kind === 'live') {
-    const before = Math.floor(clock.age);
-    clock.age = Math.min(screen.to, clock.age + (dt * clock.speed) / SEC_PER_YEAR);
-    if (clock.age >= screen.to) return arrive();
-    if (Math.floor(clock.age) !== before) render();
-    else setWidth('yearsBar', liveProgress());
-    return;
-  }
-  const v = view();
-  if (screen.kind !== 'sim' || !clock.auto || !v || v.options || v.kind === 'ending') return;
-  if (clock.autoFor !== v) { clock.autoFor = v; clock.autoT0 = ms; }
-  const read = AUTO_READ / Math.sqrt(clock.speed);
-  const done = (ms - clock.autoT0) / 1000 / read;
-  setWidth('autoBar', Math.min(100, done * 100));
-  if (done >= 1) next();
-}
-
-const setWidth = (id: string, pct: number) => { const el = document.getElementById(id); if (el) el.style.width = `${pct}%`; };
-const liveProgress = () => (screen.kind === 'live' ? Math.round(((clock.age - screen.from) / Math.max(0.01, screen.to - screen.from)) * 100) : 100);
-
-/** The clock reached the view the session is on: stop and show it. */
-function arrive() {
-  if (screen.kind !== 'live') return;
-  clock.age = screen.to;
-  screen = { kind: 'sim' };
-  openChoice = null;
-  if (document.hidden && view()?.options) document.title = tx('(!) Time to decide · One Life', '(!) ถึงเวลาตัดสินใจ · One Life');
-  render();
-}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = baseTitle; });
-
-/** Shows the session's current view, running the clock first when it is later in the life. */
-function show(fromAge: number) {
-  const to = view()?.status.age ?? fromAge;
-  openChoice = null;
-  if (to > fromAge && !reduced) {
-    clock.age = fromAge;
-    screen = { kind: 'live', from: fromAge, to };
-  } else {
-    clock.age = to;
-    screen = { kind: 'sim' };
-  }
-  render();
-}
-
 function paint(ms: number) {
-  tickClock(ms);
   if (ms - lastFrame > 80 || reduced) {
     lastFrame = ms;
     document.querySelectorAll<HTMLCanvasElement>('canvas.pixel').forEach((c) => {
@@ -160,10 +89,6 @@ const ICON: Record<string, string> = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
-  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
-  pausei: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
-  playi: '<path d="M7 5v14l12-7Z"/>',
-  auto: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>',
   replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
 };
 const icon = (name: string, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] ?? ICON.spark}</svg>`;
@@ -194,25 +119,11 @@ function topBar(): string {
   return `<header class="top">${brand()}<span class="grow"></span>${langSwitch()}</header>
   <div class="status">
     <div class="who"><span class="avatar ${l.sex}" aria-hidden="true">${esc(st.name.slice(0, 1))}</span>
-      <span class="age">${tx('Age', 'อายุ')} <b>${shownAge()}</b></span><span class="dot">·</span>
-      <span class="loc">${icon('pin')}${stagePlace()}</span><span class="yr">${l.bornYear + shownAge()}</span></div>
+      <span class="age">${tx('Age', 'อายุ')} <b>${st.age}</b></span><span class="dot">·</span>
+      <span class="loc">${icon('pin')}${stagePlace()}</span><span class="yr">${l.bornYear + st.age}</span></div>
     ${statBars(v)}
     <div class="stat money">${icon('coin', 'ic gold')}${moneyStat(v)}</div>
-  </div>
-  ${clockBar()}`;
-}
-
-function clockBar(): string {
-  if (view()?.kind === 'ending') return '';
-  const speeds = SPEEDS.map((x) => `<button data-speed="${x}" aria-pressed="${clock.speed === x}">${x}×</button>`).join('');
-  const per = SEC_PER_YEAR / clock.speed;
-  return `<div class="clockrow"><div class="clockbar" role="group" aria-label="${tx('Game time', 'เวลาในเกม')}">
-    <button class="play-btn" data-act="pause" aria-pressed="${clock.paused}" title="${tx('Pause or resume (space)', 'หยุด/เล่นต่อ (เว้นวรรค)')}">${icon(clock.paused ? 'playi' : 'pausei')}<span>${clock.paused ? tx('Resume', 'เล่นต่อ') : tx('Pause', 'หยุด')}</span></button>
-    <div class="speeds">${speeds}</div>
-    <button class="toggle" data-act="auto" aria-pressed="${clock.auto}" title="${tx('Move on by itself after each result', 'เดินต่อเองหลังอ่านผลแต่ละครั้ง')}">${icon('auto')}<span>${tx('Auto', 'อัตโนมัติ')}</span></button>
-    ${screen.kind === 'live' ? `<button class="skip" data-act="skip">${tx('Skip ahead', 'ข้ามไปเลย')}${icon('chevron')}</button>` : ''}
-    <span class="rate">${tx(`1 year ≈ ${per < 1 ? per.toFixed(2) : per.toFixed(1)} s`, `1 ปี ≈ ${per < 1 ? per.toFixed(2) : per.toFixed(1)} วินาที`)}</span>
-  </div></div>`;
+  </div>`;
 }
 
 /** The life course as stage milestones: lived, now, or still ahead. */
@@ -222,7 +133,7 @@ function timeline(): string {
   const over = v.kind === 'ending';
   const nodes = STAGES.map((st, i) => {
     const state = over ? (i <= at ? 'done' : 'never') : i === at ? 'now' : i < at ? 'done' : 'ahead';
-    return `<li class="${state}"><span class="node"></span><b>${tx('Age', 'อายุ')} ${i === at && !over ? shownAge() : st.from}${i <= at ? '' : '+'}</b><span class="lbl">${esc(st.title)}</span></li>`;
+    return `<li class="${state}"><span class="node"></span><b>${tx('Age', 'อายุ')} ${i === at && !over ? v.status.age : st.from}${i <= at ? '' : '+'}</b><span class="lbl">${esc(st.title)}</span></li>`;
   }).join('');
   return `<section class="timeline" aria-label="${tx('Life timeline', 'เส้นทางชีวิต')}"><h2>${icon('calendar')}${tx('Life Timeline', 'เส้นทางชีวิต')}</h2><ol>${nodes}</ol></section>`;
 }
@@ -388,41 +299,9 @@ function renderBirth(): string {
 
 const kicker = (ic: string, text: string) => `<span class="kicker-pill">${icon(ic)}${text}</span>`;
 
-function popup(body: string, label: string): string {
-  return `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(label)}">${body}</div></div>`;
-}
-
-function renderLive(from: number, to: number): string {
-  const v = view()!;
-  const age = shownAge();
-  const st = v.status;
-  const ahead = v.kind === 'decision' ? tx(`Next decision at ${to}`, `ตัดสินใจครั้งต่อไปตอนอายุ ${to}`) : v.kind === 'ending' || v.kind === 'keep' ? tx('The rest of the years', 'ปีที่เหลือ') : tx(`Until age ${to}`, `จนถึงอายุ ${to}`);
-  const held = st.lasting.map((x) => `<li>${esc(x.label)}</li>`).join('');
-  return layout(
-    `${tx('Age', 'อายุ')} ${age}, ${life!.bornYear + age}`,
-    `${kicker(clock.paused ? 'pausei' : 'calendar', clock.paused ? tx('Time paused', 'หยุดเวลาไว้') : tx('Years passing', 'เวลากำลังเดิน'))}
-    <h1 class="title">${tx(`Age ${age}`, `อายุ ${age} ปี`)}<small> · ${life!.bornYear + age}</small></h1>
-    <div class="years"><div class="years-head"><span>${tx(`From age ${from}`, `จากอายุ ${from}`)}</span><span>${ahead}</span></div>
-      <div class="years-track"><i id="yearsBar" style="width:${liveProgress()}%"></i></div></div>
-    ${held ? `<p class="aside held-h">${tx('In your life now', 'สิ่งที่อยู่ในชีวิตตอนนี้')}</p><ul class="feed">${held}</ul>` : ''}
-    <div class="actions"><button class="begin" data-act="skip">${tx('Skip ahead', 'ข้ามไปเลย')}${icon('chevron')}</button></div>`,
-  );
-}
-
 function renderSim(): string {
   const v = view()!;
   const final = v.kind === 'ending';
-  const caption = final ? tx('At the end', 'บั้นปลาย') : `${v.status.stage.title}, ${life!.bornYear + v.status.age}`;
-  const kit = { icon, kicker, choiceIcon };
-  if (v.kind === 'decision' && v.options) {
-    const bg = layout(caption, `${kicker('pausei', tx('Time stopped', 'เวลาหยุดรอคุณ'))}<h1 class="title">${tx(`Age ${v.status.age}`, `อายุ ${v.status.age} ปี`)}<small> · ${life!.bornYear + v.status.age}</small></h1><p class="aside">${tx('A decision is waiting for you.', 'มีเรื่องให้คุณตัดสินใจ')}</p>`);
-    return bg + popup(
-      `<div class="modal-top"><span class="bell">${icon('bell')}</span><span>${tx('Time to decide', 'ถึงเวลาตัดสินใจ')} · ${esc(v.status.stage.title)} · ${tx('age', 'อายุ')} ${v.status.age}</span></div>
-      ${centerPanel(v, openChoice, kit)}
-      <p class="hint">${tx('Tap a card to see more. Choices are final.', 'แตะการ์ดเพื่อดูรายละเอียด เลือกแล้วย้อนกลับไม่ได้')}</p>`,
-      v.title,
-    );
-  }
   const actions = final
     ? `<div class="actions">
       <button class="begin" data-act="born">${icon('spark')}${tx('Be born again', 'เกิดใหม่อีกครั้ง')}</button>
@@ -430,26 +309,19 @@ function renderSim(): string {
     </div>`
     : v.options
       ? ''
-      : `<div class="actions"><button class="begin" data-act="next">${tx('Next', 'ต่อไป')}${icon('chevron')}</button>${clock.auto && !clock.paused ? `<span class="autobar" title="${tx('Auto mode', 'โหมดอัตโนมัติ')}"><i id="autoBar"></i></span>` : ''}</div>`;
-  return layout(caption, centerPanel(v, openChoice, kit) + actions, final);
+      : `<div class="actions"><button class="begin" data-act="next">${tx('Next', 'ต่อไป')}${icon('chevron')}</button></div>`;
+  const caption = final ? tx('At the end', 'บั้นปลาย') : `${v.status.stage.title}, ${life!.bornYear + v.status.age}`;
+  return layout(caption, centerPanel(v, openChoice, { icon, kicker, choiceIcon }) + actions, final);
 }
 
 function render() {
   const s = screen;
   app.innerHTML =
-    s.kind === 'start' ? renderStart() : s.kind === 'reveal' ? `<header class="top">${brand()}<span class="grow"></span>${langSwitch()}</header>${revealMarkup()}` : s.kind === 'birth' ? renderBirth() : s.kind === 'live' ? renderLive(s.from, s.to) : renderSim();
-  document.body.dataset.screen = s.kind === 'sim' ? view()?.kind ?? 'sim' : s.kind;
-  document.body.classList.toggle('has-modal', !!document.querySelector('.modal'));
+    s.kind === 'start' ? renderStart() : s.kind === 'reveal' ? `<header class="top">${brand()}<span class="grow"></span>${langSwitch()}</header>${revealMarkup()}` : s.kind === 'birth' ? renderBirth() : renderSim();
+  document.body.dataset.screen = s.kind;
   document.documentElement.lang = getLang();
   if (reduced) paint(0);
-  document.querySelector<HTMLElement>('.modal [aria-expanded="true"], .modal .card[data-open]')?.focus({ preventScroll: true });
 }
-
-document.addEventListener('keydown', (ev) => {
-  if ((ev.target as HTMLElement).closest('input') || (screen.kind !== 'live' && screen.kind !== 'sim')) return;
-  if (ev.code === 'Space' && !(ev.target as HTMLElement).closest('button')) { ev.preventDefault(); clock.paused = !clock.paused; render(); }
-  if (ev.key === 'Enter' && screen.kind === 'live') arrive();
-});
 
 // ── Flow ──────────────────────────────────────────────────────
 function randomSeed(): string {
@@ -478,10 +350,11 @@ function start(seed: string) {
 
 function next() {
   if (!session?.view) return;
-  const from = screen.kind === 'birth' ? 0 : session.view.status.age;
   if (!session.needsChoice && session.view.kind !== 'ending') session.next();
-  show(from);
-  if (screen.kind === 'live' || !view()?.options) scrollTo(0, 0);
+  screen = { kind: 'sim' };
+  openChoice = null;
+  render();
+  scrollTo(0, 0);
 }
 
 app.addEventListener('click', (ev) => {
@@ -498,9 +371,9 @@ app.addEventListener('click', (ev) => {
     const index = Number(chooseBtn.dataset.choice);
     if (!v.options![index]?.open) return;
     if (v.decision) lastMoment = { decision: v.decision.id, label: v.options![index].label };
-    const from = v.status.age;
     session.choose(index);
-    show(from);
+    openChoice = null;
+    render();
     scrollTo(0, 0);
     return;
   }
@@ -517,15 +390,6 @@ app.addEventListener('click', (ev) => {
   if (act === 'demo') return start('DEMO');
   if (act === 'replay' && life) return start(life.seed);
   if (act === 'next') return next();
-  if (act === 'skip') return arrive();
-  if (act === 'pause') { clock.paused = !clock.paused; return render(); }
-  if (act === 'auto') { clock.auto = !clock.auto; clock.autoFor = null; localStorage.setItem('auto', clock.auto ? '1' : '0'); return render(); }
-  if (el.dataset.speed) {
-    clock.speed = Number(el.dataset.speed);
-    clock.autoFor = null;
-    localStorage.setItem('speed', String(clock.speed));
-    return render();
-  }
   if (act === 'home') {
     screen = { kind: 'start' };
     history.replaceState(null, '', location.pathname);
