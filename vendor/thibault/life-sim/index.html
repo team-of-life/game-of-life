@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life sim: visual test slice v3</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #1a1c2c; color: #f4f4f4; font: 14px/1.4 ui-monospace, Menlo, monospace; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; box-sizing: border-box; }
+  canvas { image-rendering: pixelated; background: #000; display: block; cursor: pointer; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; background: #333c57; color: #f4f4f4; border: 2px solid #566c86; padding: 4px 10px; cursor: pointer; }
+  button.on { background: #ffcd75; color: #1a1c2c; border-color: #f4f4f4; }
+  #cats button { background: #29366f; }
+  #cats button.on { background: #f4f4f4; color: #1a1c2c; }
+  #caption { border: 2px solid #f4f4f4; padding: 6px 12px; background: #29366f; min-width: 320px; text-align: center; }
+  #hint { font-size: 12px; color: #94b0c2; }
+  #sheet { display: grid; grid-template-columns: auto repeat(10, auto); gap: 4px; align-items: center; }
+  #sheet .lab { font-size: 11px; color: #94b0c2; text-align: center; padding: 0 4px; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="bar" id="cats"></div>
+<div class="bar" id="decisions"></div>
+<div class="bar" id="regions"></div>
+<canvas id="main" width="320" height="200"></canvas>
+<div id="caption"></div>
+<div id="hint"></div>
+<div id="sheet" class="hide"></div>
+<script src="engine.js"></script>
+<script src="themes.js"></script>
+<script src="world.js"></script>
+<script src="life.js"></script>
+<script src="scenes-core.js"></script>
+<script src="scenes-jobs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

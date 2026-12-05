@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#1a1c2c;color:#f4f4f4;font:11px ui-monospace,Menlo,monospace;display:flex;flex-wrap:wrap;gap:6px;padding:6px;align-items:flex-end">
+<script src="../engine.js"></script>
+<script src="../themes.js"></script>
+<script src="../world.js"></script>
+<script src="../life.js"></script>
+<script>
+// Parts sheet: draws every part of the chosen groups, with a 48 px adult beside it for scale.
+// usage: parts.html?files=parts-a.js,parts-b.js&group=life,pastime&th=wa,sa&q=bus&scale=2&t=0.4
+//   group  one or more groups      th  themes to show regional parts in (default wa)
+//   q      only keys containing this text      scale  1..4      t  time in seconds
+const q = new URLSearchParams(location.search);
+const files = (q.get('files') || '').split(',').filter(Boolean), groups = (q.get('group') || '').split(',');
+const ths = (q.get('th') || 'wa').split(','), scale = +(q.get('scale') || 2), tt = +(q.get('t') || 0.4), flt = q.get('q') || '';
+const BIG = ['home', 'place', 'room', 'overlay', 'state', 'screen'];
+const cell = (w, h, label) => {
+  const d = document.createElement('div'), c = document.createElement('canvas');
+  c.width = w; c.height = h; c.style.cssText = `display:block;image-rendering:pixelated;width:${w * scale}px;height:${h * scale}px`;
+  d.appendChild(c); d.appendChild(document.createTextNode(label)); document.body.appendChild(d); g = c.getContext('2d');
+};
+let i = 0;
+(function next() {
+  if (i < files.length) { const s = document.createElement('script'); s.src = '../' + files[i++]; s.onload = next; s.onerror = next; document.body.appendChild(s); return; }
+  Object.values(PARTS).filter(p => groups.includes(p.group) && p.key.includes(flt)).forEach(p => {
+    (p.regional || BIG.includes(p.group) ? ths : ths.slice(0, 1)).forEach(tk => (p.variants || [undefined]).forEach(v => {
+      const th = THEMES[tk], label = p.key + (v ? ' / ' + v : '') + (p.regional || BIG.includes(p.group) ? ' / ' + tk : '');
+      const ref = th.people[1];
+      if (p.group === 'home' || p.group === 'place') {
+        const m = p.key.match(/_(city|countryside)_(poor|middle|rich)$/) || [];
+        cell(W, H, label + (q.has('improved') ? ' (improved)' : ''));
+        landscape(th, { setting: m[1] || 'countryside', light: 'noon' }, tt);
+        const hot = part(p.key, LAY.homeX, LAY.homeBy, { th, v, s: q.get('s') || v, level: m[2], setting: m[1], improved: q.has('improved') }, tt);
+        person(214, LAY.feetY, ref, {});
+        if (q.has('hot') && hot) { [hot.wall, hot.roof, hot.door, ...hot.windows].forEach((r, n) => { R(r.x, r.y, r.w, 1, P.pink); R(r.x, r.y + r.h - 1, r.w, 1, P.pink); R(r.x, r.y, 1, r.h, P.pink); R(r.x + r.w - 1, r.y, 1, r.h, P.pink); }); R(hot.sign.x - 12, hot.sign.y - 8, 24, 16, P.cyan); }
+      } else if (p.group === 'overlay' || p.group === 'state') {
+        cell(W, H, label);
+        const base = { region: tk, setting: q.get('setting') || 'countryside', level: 'middle', stage: 2, view: q.get('view') || 'out', people: [{ id: 'you', role: 'player', age: 'adult', sex: 'f', seed: 3 }, { id: 'c', role: 'child', age: 'child', sex: 'm', seed: 5 }] };
+        drawLife(Object.assign(base, p.group === 'overlay' ? { overlay: p.key.slice(8), overlayState: v } : { homeState: p.key.slice(6) }), tt);
+      } else if (p.group === 'room' || p.group === 'screen') {
+        cell(W, H, label);
+        part(p.key, 0, H, { th, v, s: q.get('s') || v, level: p.key.split('_')[1] }, tt);
+        if (p.group === 'room') person(160, LAY.feetY, IN(ref), {});
+      } else {
+        const w = Math.max(p.w + 44, 84), h = Math.max(p.h + 26, 66), by = h - 10;
+        cell(w, h, label);
+        R(0, 0, w, h, th.sky[1]); R(0, by - 4, w, h - by + 4, th.ground);
+        part(p.key, Math.round((w - 30) / 2), by, { th, v }, tt);
+        person(w - 14, by, ref, {});
+      }
+    }));
+  });
+  document.title = 'done';
+})();
+</script>

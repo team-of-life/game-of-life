@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#1a1c2c;color:#f4f4f4;font:11px ui-monospace,Menlo,monospace;display:flex;flex-wrap:wrap;gap:6px;padding:6px">
+<script src="../engine.js"></script>
+<script src="../themes.js"></script>
+<script src="../world.js"></script>
+<script src="../life.js"></script>
+<script>
+// Draws whole home scenes. usage: life.html?files=a.js,b.js&t=9&scale=2&s=<JSON list of states, URL-encoded>
+// Each state may carry "prev" (the state before) and "label".
+const q = new URLSearchParams(location.search), files = (q.get('files') || '').split(',').filter(Boolean), scale = +(q.get('scale') || 2);
+let i = 0;
+(function next() {
+  if (i < files.length) { const s = document.createElement('script'); s.src = '../' + files[i++]; s.onload = next; s.onerror = next; document.body.appendChild(s); return; }
+  JSON.parse(q.get('s') || '[{}]').forEach(st => {
+    const d = document.createElement('div'), c = document.createElement('canvas');
+    c.width = W; c.height = H; c.style.cssText = `display:block;image-rendering:pixelated;width:${W * scale}px;height:${H * scale}px`;
+    d.appendChild(c); d.appendChild(document.createTextNode(st.label || JSON.stringify(st).slice(0, 90))); document.body.appendChild(d);
+    g = c.getContext('2d'); drawLife(st, +(q.get('t') || 9), st.prev || null);
+  });
+  document.title = 'done';
+})();
+</script>

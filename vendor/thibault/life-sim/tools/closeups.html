@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#1a1c2c;display:grid;grid-template-columns:repeat(3,640px);gap:4px">
+<script src="../engine.js"></script>
+<script src="../themes.js"></script>
+<script>
+// Draws chosen scenes at 2x in a 3-column grid, for checking by screenshot.
+// usage: closeups.html?files=scenes-jobs.js,scenes-x.js&list=key:region:time,key:region,...
+const q = new URLSearchParams(location.search);
+const files = q.get('files').split(',');
+let i = 0;
+(function next() {
+  if (i < files.length) { const s = document.createElement('script'); s.src = '../' + files[i++]; s.onload = next; document.body.appendChild(s); return; }
+  q.get('list').split(',').forEach(item => {
+    const [k, r, t] = item.split(':');
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.style.cssText = 'width:640px;height:400px;image-rendering:pixelated';
+    document.body.appendChild(c); g = c.getContext('2d');
+    SCENES[k].draw(THEMES[r], t === undefined ? (SCENES[k].still ?? SCENES[k].dur * 0.55) : parseFloat(t));
+  });
+})();
+</script>
