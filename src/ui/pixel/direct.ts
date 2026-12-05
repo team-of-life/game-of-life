@@ -1,4 +1,4 @@
-import type { Life } from '../../sim';
+import type { Life, StageId } from '../../sim';
 
 // Picks which of Thibault's scenes (#design-elements) to show for a moment in a life.
 export type Region = 'wa' | 'ne' | 'sea' | 'na' | 'ee' | 'ru' | 'cn';
@@ -30,27 +30,53 @@ export function workScene(life: Life): SceneKey {
   return WORK.find(([re]) => re.test(job))?.[1] ?? (life.setting === 'city' ? 'work_office' : 'work_farm');
 }
 
-// The scene for a moment in the decision simulation (src/lifesim): chosen from the decision's id and,
-// once the player has chosen, from words in the card they took.
-const BY_DECISION: [RegExp, (l: Life) => SceneKey][] = [
-  [/asked-to-teach|stories|show-them/, () => 'work_teach'],
-  [/school|lamp|teacher|evening-lessons|certificate|contest|way-to-school/, () => 'study_class'],
-  [/^work$|extra-shifts|busy-season|work-closes|recruiter|boom|good-year|slowing|coin|uncle/, workScene],
-  [/leave|the-journey|friend-leaves|letters|long-holiday/, () => 'travel_fly'],
-  [/fever|pain|cough|fall|accident|epidemic|crisis-health|parent-ill|care/, () => 'work_health'],
-  [/drought|flood|family-land|your-yard|patch/, (l) => (l.setting === 'countryside' && l.place === 'home' ? 'work_farm' : 'family_home')],
-];
-const BY_LABEL: [RegExp, (l: Life) => SceneKey][] = [
-  [/\b(ball|football|swim|dancing|wrestling)\b/i, () => 'sport_football'],
-  [/\b(sew|sewing|knit|weave|weaving|carving)\b/i, () => 'hobby_knit'],
-  [/\b(school|study|lessons?|books?)\b/i, () => 'study_class'],
-  [/\b(abroad|move to the city|go to the city)\b/i, () => 'travel_fly'],
-  [/\b(doctor|clinic|hospital)\b/i, () => 'work_health'],
-];
+const hobby = (l: Life): SceneKey => (l.aptitude === 'moving' ? 'sport_football' : 'hobby_knit');
 
-export function simScene(life: Life, decisionId: string, chosenLabel: string): SceneKey {
-  const byLabel = chosenLabel && BY_LABEL.find(([re]) => re.test(chosenLabel));
-  if (byLabel) return byLabel[1](life);
-  if (decisionId === 'pastime') return life.aptitude === 'moving' ? 'sport_football' : 'hobby_knit';
-  return BY_DECISION.find(([re]) => re.test(decisionId))?.[1](life) ?? 'family_home';
+// The scene behind a stage's question, before the player chooses.
+const BY_SCENE: Record<string, (l: Life) => SceneKey> = {
+  fever: () => 'work_health',
+  'first-word': () => 'family_home',
+  'school-road': () => 'study_class',
+  chores: (l) => (l.setting === 'countryside' ? 'work_farm' : 'family_home'),
+  gift: hobby,
+  festival: () => 'family_home',
+  'school-fork': () => 'study_class',
+  lottery: () => 'family_home',
+  university: () => 'study_class',
+  'leave-home': () => 'travel_fly',
+  children: () => 'family_home',
+  offer: workScene,
+  'parent-old': () => 'family_home',
+  'friend-returns': () => 'sport_football',
+  retire: workScene,
+  'children-care': () => 'family_home',
+  telling: () => 'family_home',
+};
+
+// The scene that plays after a choice: what the player just did.
+const BY_CHOICE: Record<string, (l: Life) => SceneKey> = {
+  doctor: () => 'work_health',
+  ahead: () => 'study_class',
+  lamp: () => 'study_class',
+  help: (l) => (l.setting === 'countryside' ? 'work_farm' : 'work_cook'),
+  play: () => 'sport_football',
+  friends: () => 'sport_football',
+  'lean-in': hobby,
+  continue: () => 'study_class',
+  enrol: () => 'study_class',
+  work: workScene,
+  job: workScene,
+  city: () => 'travel_fly',
+  abroad: () => 'travel_fly',
+  care: () => 'work_health',
+};
+
+export function stageScene(life: Life, sceneId: string | null, stage: StageId | 'end'): SceneKey {
+  if (stage === 'end' || !sceneId) return 'family_home';
+  return (BY_SCENE[sceneId] ?? (() => 'family_home'))(life);
+}
+
+export function choiceScene(life: Life, sceneId: string, choiceId: string): SceneKey {
+  const f = BY_CHOICE[choiceId];
+  return f ? f(life) : stageScene(life, sceneId, 'adult');
 }
