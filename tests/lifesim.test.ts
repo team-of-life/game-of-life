@@ -6,7 +6,9 @@ import { NEW_SCENES, SCENE_AFTER, SCENE_FOR, WORK } from '../src/lifesim/content
 import { baseIncome, DECISIONS, life, Session } from '../src/lifesim/engine';
 import { scenesOf } from '../src/lifesim/graphics';
 import { renderView } from '../src/lifesim/render';
+import { createLife } from '../src/sim/life';
 import { real } from '../src/sim/realdata';
+import { simScene } from '../src/ui/pixel/direct';
 import { sceneKeys } from '../src/ui/pixel/lifesim.js';
 import { PLANS, STAGES, TUNING } from '../src/lifesim/tuning';
 import type { PlanName } from '../src/lifesim/tuning';
@@ -213,6 +215,13 @@ describe('the scenes', () => {
     const cards = new Set(DECISIONS.flatMap((d) => d.options.map((o) => `${d.id}.${o.id}`)));
     for (const id of Object.keys(SCENE_FOR)) expect(ids.has(id), id).toBe(true);
     for (const id of Object.keys(SCENE_AFTER)) expect(cards.has(id), id).toBe(true);
+  });
+
+  it('gives the illustrated game a drawn scene for every decision and card', () => {
+    const born = createLife('SCENES');
+    for (const d of DECISIONS) {
+      for (const card of ['', ...d.options.map((o) => o.id)]) expect(sceneKeys(), `${d.id}.${card}`).toContain(simScene(born, d.id, card));
+    }
   });
 
   it('does not list a scene as new once it is drawn', () => {

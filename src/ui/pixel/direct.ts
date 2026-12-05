@@ -1,5 +1,6 @@
 import type { Life } from '../../sim';
 import { SCENE_AFTER, SCENE_FOR, WORK as WORK_SCENE } from '../../lifesim/content/scenes.ts';
+import { sceneKeys } from './lifesim.js';
 
 // Picks which of Thibault's scenes (#design-elements) to show for a moment in a life.
 export type Region = 'wa' | 'ne' | 'sea' | 'na' | 'ee' | 'ru' | 'cn';
@@ -33,10 +34,8 @@ export function workScene(life: Life): SceneKey {
 
 // The scene for a moment in the decision simulation: read from the mapping the simulation owns
 // (src/lifesim/content/scenes.ts), which the graphics list is generated from.
-const DRAWN = new Set<string>([
-  'work_fish', 'travel_fly', 'sport_football', 'hobby_knit', 'family_home', 'work_farm', 'work_shop', 'work_build',
-  'work_factory', 'work_drive', 'work_teach', 'study_class', 'work_health', 'work_office', 'work_cook', 'work_mech',
-]);
+// Whatever the scene library holds is drawn: a scene thibault adds there is used without a change here.
+const DRAWN = new Set<string>(sceneKeys());
 /** The nearest drawn scene for each one that is still to be drawn. */
 const UNTIL_DRAWN: Record<string, SceneKey> = {
   hobby_music: 'hobby_knit',
