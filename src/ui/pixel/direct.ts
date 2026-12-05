@@ -1,4 +1,6 @@
 import type { Life } from '../../sim';
+import { SCENE_AFTER, SCENE_FOR, WORK as WORK_SCENE } from '../../lifesim/content/scenes.ts';
+import { sceneKeys } from './lifesim.js';
 
 // Picks which of Thibault's scenes (#design-elements) to show for a moment in a life.
 export type Region = 'wa' | 'ne' | 'sea' | 'na' | 'ee' | 'ru' | 'cn';
@@ -30,27 +32,27 @@ export function workScene(life: Life): SceneKey {
   return WORK.find(([re]) => re.test(job))?.[1] ?? (life.setting === 'city' ? 'work_office' : 'work_farm');
 }
 
-// The scene for a moment in the decision simulation (src/lifesim): chosen from the decision's id and,
-// once the player has chosen, from words in the card they took.
-const BY_DECISION: [RegExp, (l: Life) => SceneKey][] = [
-  [/asked-to-teach|stories|show-them/, () => 'work_teach'],
-  [/school|lamp|teacher|evening-lessons|certificate|contest|way-to-school/, () => 'study_class'],
-  [/^work$|extra-shifts|busy-season|work-closes|recruiter|boom|good-year|slowing|coin|uncle/, workScene],
-  [/leave|the-journey|friend-leaves|letters|long-holiday/, () => 'travel_fly'],
-  [/fever|pain|cough|fall|accident|epidemic|crisis-health|parent-ill|care/, () => 'work_health'],
-  [/drought|flood|family-land|your-yard|patch/, (l) => (l.setting === 'countryside' && l.place === 'home' ? 'work_farm' : 'family_home')],
-];
-const BY_LABEL: [RegExp, (l: Life) => SceneKey][] = [
-  [/\b(ball|football|swim|dancing|wrestling)\b/i, () => 'sport_football'],
-  [/\b(sew|sewing|knit|weave|weaving|carving)\b/i, () => 'hobby_knit'],
-  [/\b(school|study|lessons?|books?)\b/i, () => 'study_class'],
-  [/\b(abroad|move to the city|go to the city)\b/i, () => 'travel_fly'],
-  [/\b(doctor|clinic|hospital)\b/i, () => 'work_health'],
-];
+// The scene for a moment in the decision simulation: read from the mapping the simulation owns
+// (src/lifesim/content/scenes.ts), which the graphics list is generated from.
+// Whatever the scene library holds is drawn: a scene thibault adds there is used without a change here.
+const DRAWN = new Set<string>(sceneKeys());
+/** The nearest drawn scene for each one that is still to be drawn. */
+const UNTIL_DRAWN: Record<string, SceneKey> = {
+  hobby_music: 'hobby_knit',
+  hobby_read: 'study_class',
+  hobby_dance: 'sport_football',
+  hobby_roam: 'sport_football',
+};
 
-export function simScene(life: Life, decisionId: string, chosenLabel: string): SceneKey {
-  const byLabel = chosenLabel && BY_LABEL.find(([re]) => re.test(chosenLabel));
-  if (byLabel) return byLabel[1](life);
-  if (decisionId === 'pastime') return life.aptitude === 'moving' ? 'sport_football' : 'hobby_knit';
-  return BY_DECISION.find(([re]) => re.test(decisionId))?.[1](life) ?? 'family_home';
+function drawn(name: string | undefined, life: Life): SceneKey {
+  if (!name) return 'family_home';
+  if (name === WORK_SCENE) return workScene(life);
+  if (DRAWN.has(name)) return name as SceneKey;
+  return UNTIL_DRAWN[name] ?? 'family_home';
+}
+
+/** `chosenCard` is the id of the card just taken, or empty while the decision is still being asked. */
+export function simScene(life: Life, decisionId: string, chosenCard: string): SceneKey {
+  const after = chosenCard ? SCENE_AFTER[`${decisionId}.${chosenCard}`] : undefined;
+  return drawn(after ?? SCENE_FOR[decisionId], life);
 }

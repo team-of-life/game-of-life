@@ -3,6 +3,7 @@ import { LEGEND, renderChange, renderStatus } from './render.ts';
 import { PLANS } from './tuning.ts';
 import type { PlanName } from './tuning.ts';
 import type { View } from './types.ts';
+import { COUNTRIES } from '../sim/countries.ts';
 
 /**
  * The plain browser page for the simulation (sim.html). It prints the same
@@ -14,13 +15,17 @@ const seed = params.get('seed') || `LIFE-${Date.now().toString(36).toUpperCase()
 const asked = params.get('plan') ?? 'dense';
 const plan: PlanName = asked in PLANS ? (asked as PlanName) : 'dense';
 
+// ?country=NGA fixes the birthplace, for trying one country. Without it the birthplace is drawn by lottery.
+const code = (params.get('country') ?? '').toUpperCase();
+const country = COUNTRIES.find((c) => c.iso3 === code);
+
 const root = document.getElementById('sim')!;
 const esc = (text: string) => text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const SIGN = { given: '■', happened: '○', chosen: '●' } as const;
 
-document.getElementById('seed')!.textContent = `Seed ${seed} · plan ${plan}`;
+document.getElementById('seed')!.textContent = `Seed ${seed} · plan ${plan}${country ? ` · born in ${country.name}` : code ? ` · no country "${code}", drawn by lottery` : ''}`;
 
-const session = new Session(seed, { plan });
+const session = new Session(seed, { plan, birth: country ? { country: country.id } : undefined });
 
 function screen(v: View): string {
   const parts: string[] = [];

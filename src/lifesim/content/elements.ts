@@ -1,7 +1,7 @@
 /**
  * Everything the scene can show, in one catalogue. Decisions refer to these by
  * id (`shows`, `hides`), so the list of graphics is exactly what the game
- * needs. `docs/GRAPHICS_LIST.md` is generated from this file and the decisions.
+ * needs. `docs/design/GRAPHICS_LIST.md` is generated from this file and the decisions.
  */
 export type ElementKind = 'person' | 'object' | 'home' | 'overlay';
 
@@ -47,8 +47,8 @@ export const ELEMENTS: Record<string, ElementDef> = {
   'object:garden': { kind: 'object', name: 'Garden patch', note: 'Old age. A patch of ground behind the house: wild, or dug over.' },
 
   // Home. The base home comes from the country: two settings by three levels of wealth.
-  'home:base': { kind: 'home', name: 'The home you were born in', note: 'Per country: city and countryside, each poor, middle and rich (six per country). The descriptions are in `src/sim/countries.ts` under `texture.homes`.' },
-  'home:city-room': { kind: 'home', name: 'A room in the city', note: 'After moving to the city. Uses the country’s city homes.' },
+  'home:base': { kind: 'home', name: 'The home you were born in', note: 'Per look: city and countryside, each poor, middle and rich. The descriptions are in `src/sim/regions.ts` and, for eight countries, `src/sim/countries.ts`.' },
+  'home:city-room': { kind: 'home', name: 'A room in the city', note: 'After moving to the city. Uses the region’s city homes.' },
   'home:abroad': { kind: 'home', name: 'A shared room abroad', note: 'After going abroad for work. One generic room: bunk, suitcase, phone.' },
   'home:improved': { kind: 'home', name: 'Home, mended and painted', note: 'Variant of any home: new roof, fresh paint.' },
   'home:damaged': { kind: 'home', name: 'Home, damaged', note: 'Variant of any home after a flood, storm or earthquake: water mark, missing roof, cracks.' },
@@ -57,7 +57,7 @@ export const ELEMENTS: Record<string, ElementDef> = {
   'home:childs-house': { kind: 'home', name: 'Your child’s house', note: 'Old age with your children. A fuller, busier version of a home in the same country.' },
 
   // Overlays: shown over the scene while an event is on screen.
-  'overlay:festival': { kind: 'overlay', name: 'Festival', note: 'Lights, flags or lamps over the scene. Per country; the festivals are listed in `countries.ts`.' },
+  'overlay:festival': { kind: 'overlay', name: 'Festival', note: 'Lights, flags or lamps over the scene. Per look; the festivals are listed in `src/sim/regions.ts`.' },
   'overlay:drought': { kind: 'overlay', name: 'Drought', note: 'Cracked ground, bleached colours, empty pots.' },
   'overlay:flood': { kind: 'overlay', name: 'Flood', note: 'Water to the height of a child across the scene.' },
   'overlay:storm': { kind: 'overlay', name: 'Storm', note: 'Wind, rain, a dark sky, no lights.' },

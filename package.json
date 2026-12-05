@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "sim:play": "node --no-deprecation --import ./tools/register.mjs tools/life-play.ts",
-    "sim:report": "node --no-deprecation --import ./tools/register.mjs tools/life-report.ts"
+    "sim:report": "node --no-deprecation --import ./tools/register.mjs tools/life-report.ts",
+    "sim:graphics": "node --no-deprecation --import ./tools/register.mjs tools/life-graphics.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

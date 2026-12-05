@@ -19,7 +19,7 @@ let openChoice: string | null = null;
 /** The decision simulation (src/lifesim) that plays this life. `life` holds the birth it was given. */
 let session: Session | null = null;
 /** The last decision and the card chosen, so the scene can show what the player just did. */
-let lastMoment = { decision: '', label: '' };
+let lastMoment = { decision: '', card: '' };
 const view = (): View | null => session?.view ?? null;
 const abroad = () => /^abroad/.test(view()?.status.where ?? '');
 const sceneLife = (): Life => ({ ...life!, place: abroad() ? 'abroad' : 'home' });
@@ -31,7 +31,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function sceneFor(): SceneKey {
   const v = view();
   if (!v || v.kind === 'ending' || v.kind === 'keep') return 'family_home';
-  return simScene(sceneLife(), v.decision?.id ?? lastMoment.decision, v.kind === 'decision' ? '' : lastMoment.label);
+  return simScene(sceneLife(), v.decision?.id ?? lastMoment.decision, v.kind === 'decision' ? '' : lastMoment.card);
 }
 
 // A scene keeps its start time across re-renders, so opening a card does not restart it. Clicking it replays.
@@ -333,7 +333,7 @@ function start(seed: string) {
   life = createLife(seed);
   // The simulation is given the same birth, so the reveal, the record and the life agree.
   session = new Session(life.seed, { birth: { country: life.country.id, sex: life.sex, setting: life.setting, wealth: life.wealth } });
-  lastMoment = { decision: '', label: '' };
+  lastMoment = { decision: '', card: '' };
   const url = new URL(location.href);
   url.searchParams.set('seed', life.seed);
   history.replaceState(null, '', url);
@@ -370,7 +370,7 @@ app.addEventListener('click', (ev) => {
     const v = session.view;
     const index = Number(chooseBtn.dataset.choice);
     if (!v.options![index]?.open) return;
-    if (v.decision) lastMoment = { decision: v.decision.id, label: v.options![index].label };
+    if (v.decision) lastMoment = { decision: v.decision.id, card: v.options![index].id };
     session.choose(index);
     openChoice = null;
     render();
