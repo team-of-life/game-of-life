@@ -1,7 +1,7 @@
 // The birth draw ("กำลังกำหนดที่เกิด") and the birth record that follows it.
 // Every number shown comes from src/data/world.json (UN WPP 2024, World Bank WDI); nothing is invented here.
 import { getLang, tx, type Life } from '../sim';
-import { real, WORLD, type WorldCountry } from '../sim/realdata';
+import { incomeOfFifth, isEstimated, real, WORLD, type WorldCountry } from '../sim/realdata';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const nameOf = (c: WorldCountry) => (getLang() === 'th' ? c.nameTh : c.name);
@@ -83,6 +83,8 @@ export function birthRecord(life: Life, scene: string): string {
   const field = (k: string, v: string, src = '') =>
     `<div class="rf"><dt>${k}</dt><dd${src ? ` class="fact" title="${esc(src)}"` : ''}>${v}</dd></div>`;
   const WPP = 'UN World Population Prospects 2024';
+  const WDI = 'World Bank World Development Indicators';
+  const est = (f: string) => (isEstimated(c.iso3, f) ? ` <span class="est">${tx('(estimated)', '(ค่าประมาณ)')}</span>` : '');
   return `<article class="record">
     <header><h2>${tx('Birth record', 'การแจ้งเกิด')}</h2><span>No. ${recordNo(life)}</span></header>
     <div class="record-body">
@@ -102,7 +104,8 @@ export function birthRecord(life: Life, scene: string): string {
           ${field(tx('Chance of being born here', 'โอกาสเกิดที่นี่'), `${pct(c.w)}%`, WPP)}
           ${field(tx('Life expectancy', 'อายุคาดเฉลี่ย'), tx(`${c[sx].e0.toFixed(1)} years`, `${c[sx].e0.toFixed(1)} ปี`), WPP)}
           ${field(tx('Chance of dying before 5', 'โอกาสเสียชีวิตก่อนอายุ 5 ปี'), `${(under5(c, sx) * 100).toFixed(1)}%`, WPP)}
-          ${field(tx('GDP per person (PPP)', 'GDP ต่อหัว (PPP)'), `US$${c.gdp.toLocaleString('en-US')}`, 'World Bank World Development Indicators')}
+          ${field(tx('GDP per person (PPP)', 'GDP ต่อหัว (PPP)'), `US$${c.gdp.toLocaleString('en-US')}${est('gdp')}`, WDI)}
+          ${field(tx('GDP per person in your fifth', 'GDP ต่อหัวในกลุ่มรายได้ของคุณ'), `US$${incomeOfFifth(c.iso3, life.wealth).toLocaleString('en-US')}${est('quint')}`, `${WDI}: GDP per person (PPP) scaled by the income share of this fifth`)}
         </dl>
         <div class="record-scene">${scene}</div>
       </div>

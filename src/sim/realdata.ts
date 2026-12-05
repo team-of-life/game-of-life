@@ -28,6 +28,17 @@ export interface WorldCountry {
   urban: number;
   usec: number;
   lsec: number;
+  /** Share of national income held by each fifth of the population, poorest first. */
+  quint: number[];
+  /** Boys born per girl. */
+  srb: number;
+  /** Share of adults who smoke. */
+  smoke: number;
+  unemp: { F: number; M: number };
+  /** Share of employment in agriculture, industry and services. */
+  sector: [number, number, number];
+  /** Fields whose value the pipeline filled from peers or a regional median, not observed data. */
+  est: string[];
   year: number;
   F: WorldSex;
   M: WorldSex;
@@ -55,6 +66,24 @@ export function real(iso3: string): WorldCountry {
   const c = BY_ISO3.get(iso3);
   if (!c) throw new Error(`No data for country "${iso3}"`);
   return c;
+}
+
+/** True when the pipeline had no observed value for this field and filled the gap. */
+export const isEstimated = (iso3: string, field: string): boolean => real(iso3).est.includes(field);
+
+/** Chance that a birth in this country is a boy, from the sex ratio at birth. */
+export const boyShare = (iso3: string): number => {
+  const srb = real(iso3).srb;
+  return srb / (1 + srb);
+};
+
+/**
+ * GDP per person (PPP, per year) for one fifth of the population: the country's GDP per person scaled by
+ * that fifth's share of income. It is a measure of the economy around the household, not of its earnings.
+ */
+export function incomeOfFifth(iso3: string, wealth: 1 | 2 | 3 | 4 | 5): number {
+  const c = real(iso3);
+  return Math.round(c.gdp * c.quint[wealth - 1] * 5);
 }
 
 export const sexKey = (sex: 'female' | 'male'): SexKey => (sex === 'female' ? 'F' : 'M');
