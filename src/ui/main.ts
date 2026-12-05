@@ -10,6 +10,7 @@ import {
   normalizeSeed,
   viewStage,
   setLang,
+  STAGES,
   getLang,
   tx,
   type Lang,
@@ -95,20 +96,86 @@ function marks(l: Life): { at: number; kind: 'given' | 'happened' | 'chosen' }[]
   return out;
 }
 
-function topBar(age: number, nextAge: number | null): string {
+// ── Icons (24px line icons, currentColor) ────────────────────
+const ICON: Record<string, string> = {
+  sprout: '<path d="M12 21v-9"/><path d="M12 12C12 7 8.5 4 4 4c0 5 3.5 8 8 8Z"/><path d="M12 12c0-4 3-7 8-7 0 4.5-3 7-8 7Z"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  coin: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  cap: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/>',
+  bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+  heart: '<path d="M12 20s-8-4.9-8-10.3A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 8 2.7C20 15.1 12 20 12 20Z"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c3 .1 5 2.4 5 5.8"/>',
+  plane: '<path d="M2 16l20-8-6 13-3-6Z"/><path d="m13 15 9-7"/>',
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+  book: '<path d="M3 5c3-1.3 6-1.3 9 0v15c-3-1.3-6-1.3-9 0Z"/><path d="M21 5c-3-1.3-6-1.3-9 0v15c3-1.3 6-1.3 9 0Z"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+};
+const icon = (name: string, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] ?? ICON.spark}</svg>`;
+
+/** Picks an icon for a choice from words in its id. Purely decorative. */
+function choiceIcon(id: string): string {
+  const rules: [RegExp, string][] = [
+    [/school|enrol|universit|continue|study|write|first-word|name|lamp/, 'cap'],
+    [/work|job|money|own|offer|shop|pension|retire|lottery|draw/, 'bag'],
+    [/abroad|city|leave|long-way|move|usa|thailand|china|india|brazil|nigeria|pakistan|indonesia|visit/, 'plane'],
+    [/family|children|care|parent|help|keep|hold|gift|lean/, 'heart'],
+    [/friend|festival|play|song|volunteer|show|telling/, 'people'],
+    [/home|stay|quiet|wait|chores|hide|food/, 'home'],
+    [/doctor|fever/, 'spark'],
+  ];
+  return rules.find(([re]) => re.test(id))?.[1] ?? 'spark';
+}
+
+function brand(): string {
+  return `<button class="mark" data-act="home" aria-label="${tx('Back to start', 'กลับหน้าแรก')}">${icon('sprout', 'ic logo')}<span>ONE LIFE</span></button>
+    <span class="tagline">${tx('A Pixel Life Simulator', 'เกมจำลองชีวิตแบบพิกเซล')}</span>`;
+}
+
+function meter(n: number, of = 5): string {
+  return `<span class="meter" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+}
+
+function topBar(age: number, _nextAge: number | null): string {
   const l = life!;
-  const span = Math.max(100, l.deathAge);
-  const pos = (a: number) => `${(a / span) * 100}%`;
-  return `<header class="top">
-    <button class="mark" data-act="home" aria-label="${tx('Back to start', 'กลับหน้าแรก')}">One <i>Life</i></button>
-    <div class="age"><b>${age}</b><span>${l.bornYear + age}</span></div>
-    <div class="line" style="--to:${pos(age)}" role="img" aria-label="${tx('Your life so far', 'ชีวิตของคุณจนถึงตอนนี้')}">
-      <div class="lived"></div>
-      ${marks(l).map((m) => `<span class="mk ${m.kind}" style="--at:${pos(m.at)}"></span>`).join('')}
-      ${nextAge !== null ? `<span class="mk next" style="--at:${pos(nextAge)}"></span>` : ''}
-    </div>
-    ${langSwitch()}
-  </header>`;
+  const school = l.flags.includes('university') ? tx('University', 'มหาวิทยาลัย') : l.flags.includes('secondary') ? tx('Upper school', 'มัธยมปลาย') : age < 6 ? tx('Not yet', 'ยังไม่เข้าเรียน') : tx('Primary', 'ประถม');
+  const schoolLevel = l.flags.includes('university') ? 5 : l.flags.includes('secondary') ? 4 : age < 6 ? 0 : 2;
+  const close = l.cast.filter((p) => p.present && age - p.offset >= 0 && age - p.offset <= 90).length;
+  return `<header class="top">${brand()}<span class="grow"></span>${langSwitch()}</header>
+  <div class="status">
+    <div class="who"><span class="avatar ${l.sex}" aria-hidden="true">${esc(l.given.slice(0, 1))}</span>
+      <span class="age">${tx('Age', 'อายุ')} <b>${age}</b></span><span class="dot">·</span>
+      <span class="loc">${icon('pin')}${stagePlace()}</span><span class="yr">${l.bornYear + age}</span></div>
+    <div class="stat">${icon('coin', 'ic gold')}<span>${tx('Family wealth', 'ฐานะ')}</span>${meter(l.wealth)}</div>
+    <div class="stat">${icon('cap', 'ic teal')}<span>${school}</span>${meter(schoolLevel)}</div>
+    <div class="stat">${icon('people', 'ic teal')}<span>${tx('People close', 'คนใกล้ตัว')}</span>${meter(Math.min(5, close))}</div>
+  </div>`;
+}
+
+/** The life course as stage milestones: lived, now, still ahead, or never reached. */
+function timeline(): string {
+  const l = life!;
+  const done = new Set(l.history.map((h) => h.stage));
+  const now = screen.kind === 'stage' || screen.kind === 'keep' ? screen.view.stage.id : null;
+  const over = screen.kind === 'end';
+  const nodes = STAGES.map((st) => {
+    const h = l.history.find((x) => x.stage === st.id);
+    const state = st.id === now ? 'now' : done.has(st.id) ? 'done' : over ? 'never' : 'ahead';
+    const ageLbl = h ? h.age : st.id === now && screen.kind === 'stage' ? screen.view.age : st.from;
+    return `<li class="${state}"><span class="node"></span><b>${tx('Age', 'อายุ')} ${ageLbl}${h || st.id === now ? '' : '+'}</b><span class="lbl">${esc(st.title)}</span></li>`;
+  }).join('');
+  return `<section class="timeline" aria-label="${tx('Life timeline', 'เส้นทางชีวิต')}"><h2>${icon('calendar')}${tx('Life Timeline', 'เส้นทางชีวิต')}</h2><ol>${nodes}</ol></section>`;
+}
+
+function footer(): string {
+  return `<footer class="foot"><span>${icon('chart')}${tx('Real data: UN WPP 2024, World Bank, WHO', 'ข้อมูลจริง: UN WPP 2024, ธนาคารโลก, WHO')}</span><span>${icon('book')}${tx('Pixel scenes by thibault', 'ฉากพิกเซลโดย thibault')}</span></footer>`;
 }
 
 function langSwitch(): string {
@@ -188,13 +255,15 @@ function sceneBox(caption: string): string {
     <div class="where"><span>${stagePlace()}</span><span>${esc(caption)}</span></div></div>`;
 }
 
-function layout(age: number, nextAge: number | null, center: string, final = false): string {
+function layout(age: number, nextAge: number | null, caption: string, center: string, final = false): string {
   return `${topBar(age, nextAge)}
   <div class="play">
-    <div class="left">${identityPanel(age)}${countryPanel()}</div>
-    <div class="center">${center}</div>
-    <div class="right">${final ? '' : peoplePanel(age)}${mapPanel(age, final)}</div>
-  </div>`;
+    <div class="scene-col">${sceneBox(caption)}</div>
+    <div class="event-col"><div class="eventpanel">${center}</div></div>
+  </div>
+  ${timeline()}
+  <div class="belt">${identityPanel(age)}${countryPanel()}${final ? '' : peoplePanel(age)}${mapPanel(age, final)}</div>
+  ${footer()}`;
 }
 
 function statValue(st: { value: number }): string {
@@ -230,16 +299,17 @@ function renderStart(): string {
     `<li><span>${esc(name)}</span><i><b style="width:${(w / scale) * 100}%"></b></i><em>${(w * 100).toFixed(1)}%</em></li>`;
   const rows = top.map((c) => row(getLang() === 'th' ? NAME_TH[c.name] ?? c.name : c.name.replace(' of America', ''), c.birth_weight, max)).join('') +
     row(tx(`The other ${world.length - 9} countries`, `อีก ${world.length - 9} ประเทศ`), rest, rest);
-  return `<header class="top simple"><div class="mark">One <i>Life</i></div>${langSwitch()}</header>
+  return `<header class="top">${brand()}<span class="grow"></span>${langSwitch()}</header>
   <section class="landing">
     <div class="pitch">
+      ${kicker('globe', tx('1 in 8 billion', '1 ใน 8 พันล้าน'))}
       <p class="meta">${tx('Free beta. Built on real statistics from the UN, World Bank and WHO. About 8 minutes per life.', 'รุ่นทดลองฟรี อิงสถิติจริงจาก UN ธนาคารโลก และ WHO เล่นชีวิตละราว 8 นาที')}</p>
       <h1 class="big">${tx('One<br>Life', 'หนึ่ง<br>ชีวิต')}</h1>
       <p class="lede">${tx('Right now, about four babies are born every second. You will be one of them, and live the only life you get, to its end. Where you are born, and to whom, you do not choose. Neither did anyone.', 'ในขณะนี้มีทารกเกิดราววินาทีละสี่คน คุณจะเป็นหนึ่งในนั้น และใช้ชีวิตเดียวที่มีไปจนถึงที่สุด จะเกิดที่ไหน เป็นลูกของใคร คุณเลือกไม่ได้ ไม่มีใครเคยเลือกได้')}</p>
       <div class="count"><b id="bornCount">0</b><span>${tx('babies born since you opened this page', 'ทารกที่เกิดตั้งแต่คุณเปิดหน้านี้')}</span></div>
       <div class="actions">
-        <button class="begin" data-act="born">${tx('Be born', 'เกิด')}</button>
-        <button class="ghost" data-act="demo">${tx('Try a demo life', 'ลองชีวิตตัวอย่าง')}</button>
+        <button class="begin" data-act="born">${icon('sprout')}${tx('Be born', 'เกิด')}</button>
+        <button class="ghost" data-act="demo">${icon('replay')}${tx('Try a demo life', 'ลองชีวิตตัวอย่าง')}</button>
       </div>
       <ol class="how">
         <li><b>${tx('Born by the odds', 'เกิดตามโอกาสจริง')}</b>${tx('Your country, family and health are drawn from real birth and survival data.', 'ประเทศ ครอบครัว และสุขภาพ สุ่มจากข้อมูลการเกิดและการรอดชีวิตจริง')}</li>
@@ -261,7 +331,8 @@ function renderStart(): string {
         <div><input id="seed" name="seed" autocomplete="off" placeholder="DEMO" /><button type="submit" class="ghost">${tx('Go', 'ไป')}</button></div>
       </form>
     </div>
-  </section>`;
+  </section>
+  ${footer()}`;
 }
 
 function renderBirth(): string {
@@ -270,44 +341,49 @@ function renderBirth(): string {
   <div class="birth-page">
     ${birthRecord(l, `<canvas class="pixel" width="320" height="200" data-scene="family_home" data-theme="${regionFor(l)}" data-moment="birth"></canvas>`)}
     <p class="aside">${tx('A life is a few choices and a lot of chance. Take your time.', 'ชีวิตหนึ่งมีทางเลือกไม่กี่ครั้ง ที่เหลือคือโชค ค่อยๆ ไป')}</p>
-    <p class="seed">${tx('Seed', 'รหัสชีวิต')} <code>${esc(l.seed)}</code></p>
-    <button class="begin" data-act="next">${tx('Begin this life', 'เริ่มชีวิตนี้')}</button>
-  </div>`;
+    <div class="actions"><button class="begin" data-act="next">${tx('Begin this life', 'เริ่มชีวิตนี้')}${icon('chevron')}</button><span class="seed">${tx('Seed', 'รหัสชีวิต')} <code>${esc(l.seed)}</code></span></div>
+  </div>
+  ${footer()}`;
 }
+
+const kicker = (ic: string, text: string) => `<span class="kicker-pill">${icon(ic)}${text}</span>`;
 
 function renderStage(view: StageView): string {
   const cards = view.scene.choices
     .map((c) => {
       if (c.locked)
-        return `<div class="card shut" aria-disabled="true"><strong>${esc(c.label)}</strong><div class="why">${tx('Not open to you.', 'ทางนี้ปิดสำหรับคุณ')} ${esc(c.reason ?? '')}</div>${c.why ? `<div class="src">${tx('About', 'ราว')} <b>${statValue(c.why)}</b> ${esc(c.why.what)}. <span>${esc(c.why.source)}</span></div>` : ''}</div>`;
+        return `<div class="card shut" aria-disabled="true"><span class="cic">${icon('lock')}</span><span class="ctext"><strong>${esc(c.label)}</strong><span class="why">${tx('Not open to you.', 'ทางนี้ปิดสำหรับคุณ')} ${esc(c.reason ?? '')}</span>${c.why ? `<span class="src">${tx('About', 'ราว')} <b>${statValue(c.why)}</b> ${esc(c.why.what)}. <span>${esc(c.why.source)}</span></span>` : ''}</span></div>`;
       const open = openChoice === c.id;
-      return `<button class="card${open ? ' open' : ''}" data-open="${esc(c.id)}" aria-expanded="${open}"><strong>${esc(c.label)}</strong>
-        ${open ? `${c.why ? `<span class="src">${tx('About', 'ราว')} <b>${statValue(c.why)}</b> ${esc(c.why.what)}.</span>` : ''}<span class="choose" data-choice="${esc(c.id)}">${tx('Choose this', 'เลือกทางนี้')}</span>` : ''}</button>`;
+      return `<button class="card${open ? ' open' : ''}" data-open="${esc(c.id)}" aria-expanded="${open}"><span class="cic">${icon(choiceIcon(c.id))}</span><span class="ctext"><strong>${esc(c.label)}</strong>
+        ${open ? `${c.why ? `<span class="src">${tx('About', 'ราว')} <b>${statValue(c.why)}</b> ${esc(c.why.what)}.</span>` : ''}<span class="choose" data-choice="${esc(c.id)}">${tx('Choose this', 'เลือกทางนี้')}${icon('chevron')}</span>` : ''}</span>${open ? '' : icon('chevron', 'ic chev')}</button>`;
     })
     .join('');
   return layout(
     view.age,
     view.age,
-    `${sceneBox(`${view.stage.title}, ${view.year}`)}
-    <div class="interlude">${view.interlude.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-    ${view.event ? `<div class="event">${esc(view.event.text)}</div>` : ''}
+    `${view.stage.title}, ${view.year}`,
+    `${kicker('book', tx('Current Event', 'เหตุการณ์ตอนนี้'))}
     <h1 class="title">${esc(view.scene.title)}</h1>
     <p class="moment">${esc(view.scene.text)}</p>
-    <div class="cards${openChoice ? ' dim' : ''}">${cards}</div>`,
+    ${view.event ? `<div class="event">${esc(view.event.text)}</div>` : ''}
+    <div class="cards${openChoice ? ' dim' : ''}">${cards}</div>
+    <div class="interlude">${view.interlude.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`,
   );
 }
 
 const KIND = (k: Memory['kind']) => ({ choice: tx('What you did', 'สิ่งที่คุณทำ'), world: tx('What happened', 'สิ่งที่เกิดขึ้น'), person: tx('Someone', 'ใครบางคน'), texture: tx('How it felt', 'บรรยากาศ') })[k];
+const KIND_ICON: Record<Memory['kind'], string> = { choice: 'spark', world: 'globe', person: 'heart', texture: 'book' };
 
 function renderKeep(view: StageView, outcome: string, offered: Memory[]): string {
   return layout(
     view.age,
     null,
-    `${sceneBox(`${view.stage.title}, ${view.year}`)}
+    `${view.stage.title}, ${view.year}`,
+    `${kicker('spark', tx('What happened', 'ผลที่ตามมา'))}
     <p class="result">${esc(outcome)}</p>
     <h2 class="sub">${tx('Keep one moment from these years', 'เก็บไว้หนึ่งช่วงเวลาจากช่วงปีนี้')}</h2>
     <p class="aside">${tx('Only what you keep is told at the end.', 'ตอนจบจะเล่าเฉพาะสิ่งที่คุณเก็บไว้')}</p>
-    <div class="memories">${offered.map((m) => `<button class="memory" data-keep="${esc(m.id)}"><span class="kind">${KIND(m.kind)}</span>${esc(m.text)}</button>`).join('')}</div>`,
+    <div class="memories">${offered.map((m) => `<button class="card memory" data-keep="${esc(m.id)}"><span class="cic">${icon(KIND_ICON[m.kind])}</span><span class="ctext"><span class="kind">${KIND(m.kind)}</span>${esc(m.text)}</span>${icon('chevron', 'ic chev')}</button>`).join('')}</div>`,
   );
 }
 
@@ -326,19 +402,20 @@ function renderEnd(): string {
   return layout(
     e.age,
     null,
-    `${sceneBox(tx(`At the end, ${e.year}`, `บั้นปลาย ปี ${e.year}`))}
+    tx(`At the end, ${e.year}`, `บั้นปลาย ปี ${e.year}`),
+    `${kicker('heart', tx('A life, told', 'เรื่องเล่าของหนึ่งชีวิต'))}
     <h1 class="title">${esc(e.shape)}</h1>
     <p class="aside">${tx(`${l.given} lived ${e.age} years. Life expectancy at birth was about ${le}.`, `${l.given} มีชีวิตอยู่ ${e.age} ปี อายุคาดเฉลี่ยตอนเกิดอยู่ที่ราว ${le} ปี`)}</p>
     <ul class="life">${story}</ul>
     <h2 class="sub">${tx('Remembered by', 'คนที่ยังจำได้')}</h2>
-    <p>${esc(e.rememberedBy.join(', '))}</p>
+    <p class="plain">${esc(e.rememberedBy.join(', '))}</p>
     <h2 class="sub">${tx('Born the same second', 'คนที่เกิดวินาทีเดียวกัน')}</h2>
     <div class="others">${e.sameSecond.map((o) => `<div class="other"><b>${esc(o.name)}, ${esc(o.country)}</b>${esc(o.line)}</div>`).join('')}</div>
     <div class="actions">
-      <button class="begin" data-act="born">${tx('Be born again', 'เกิดใหม่อีกครั้ง')}</button>
-      <button class="ghost" data-act="replay">${tx('Same birth, other choices', 'เกิดแบบเดิม เลือกทางใหม่')}</button>
+      <button class="begin" data-act="born">${icon('spark')}${tx('Be born again', 'เกิดใหม่อีกครั้ง')}</button>
+      <button class="ghost" data-act="replay">${icon('replay')}${tx('Same birth, other choices', 'เกิดแบบเดิม เลือกทางใหม่')}</button>
     </div>
-    <p class="sources">${e.sources.map(esc).join(' ')} ${tx('Pixel scenes from thibault. Real per-country data from UN WPP, World Bank and WHO is being prepared.', 'ฉาก pixel โดย thibault ข้อมูลจริงรายประเทศจาก UN WPP, ธนาคารโลก และ WHO กำลังเตรียมอยู่')}</p>`,
+    <p class="sources">${e.sources.map(esc).join(' ')}</p>`,
     true,
   );
 }
@@ -346,7 +423,7 @@ function renderEnd(): string {
 function render() {
   const s = screen;
   app.innerHTML =
-    s.kind === 'start' ? renderStart() : s.kind === 'reveal' ? `${topBar(0, null)}${revealMarkup()}` : s.kind === 'birth' ? renderBirth() : s.kind === 'stage' ? renderStage(s.view) : s.kind === 'keep' ? renderKeep(s.view, s.outcome, s.offered) : renderEnd();
+    s.kind === 'start' ? renderStart() : s.kind === 'reveal' ? `<header class="top">${brand()}<span class="grow"></span>${langSwitch()}</header>${revealMarkup()}` : s.kind === 'birth' ? renderBirth() : s.kind === 'stage' ? renderStage(s.view) : s.kind === 'keep' ? renderKeep(s.view, s.outcome, s.offered) : renderEnd();
   document.body.dataset.screen = s.kind;
   document.documentElement.lang = getLang();
   if (reduced) paint(0);
