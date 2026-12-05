@@ -29,6 +29,21 @@ const LABELS = [...new Set([...files.values()].flatMap((d) => ['F', 'M'].flatMap
 const r = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
 const sig = (x) => Number(x.toPrecision(3));
 
+// Compact field name -> provenance key. `est` lists the fields a country's value was gap-filled for.
+const EST_KEYS = {
+  gdp: 'family_income.gdp_pc_ppp',
+  gini: 'family_income.gini',
+  quint: 'family_income.quintile_share',
+  lfpF: 'work.lfp.F',
+  usec: 'education.upper_secondary_enrol',
+  lsec: 'education.lower_secondary_completion',
+  urban: 'context.urban_share',
+  smoke: 'risks.smoking',
+  unemp: 'work.unemployment.F',
+  sector: 'work.sector_share.agriculture',
+  causes: 'causes_of_death',
+};
+
 const countries = index.map((e) => {
   const d = files.get(e.iso3);
   const iso2 = ISO2_FIX[e.iso3] ?? iso2ByName.get(e.name.toLowerCase());
@@ -57,6 +72,12 @@ const countries = index.map((e) => {
     urban: r(d.context.urban_share, 3),
     usec: r(d.education.upper_secondary_enrol, 3),
     lsec: r(d.education.lower_secondary_completion, 3),
+    quint: d.family_income.quintile_share.map((x) => r(x, 4)),
+    srb: r(d.birth.sex_ratio_at_birth, 3),
+    smoke: r(d.risks.smoking, 3),
+    unemp: { F: r(d.work.unemployment.F, 4), M: r(d.work.unemployment.M, 4) },
+    sector: [r(d.work.sector_share.agriculture, 3), r(d.work.sector_share.industry, 3), r(d.work.sector_share.services, 3)],
+    est: Object.entries(EST_KEYS).filter(([, key]) => d.provenance[key]?.estimated).map(([short]) => short),
     year: d.year,
     F: sex('F'),
     M: sex('M'),

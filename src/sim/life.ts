@@ -1,6 +1,6 @@
 import { COUNTRIES } from './countries';
 import { tx } from './i18n';
-import { drawDeathAge } from './realdata';
+import { boyShare, drawDeathAge } from './realdata';
 import { normalizeSeed, pick, pickDistinct, stream, weighted, type Rng } from './rng';
 import type { Aptitude, Country, Life, Person, Role, Sex, StageDef, Trait, Wealth } from './types';
 
@@ -84,7 +84,7 @@ export function createLife(seed: string): Life {
   const birth = stream(key, 'birth');
   const country = drawCountry(birth);
   const setting = birth() * 100 < country.society.urbanShare ? 'city' : 'countryside';
-  const sex: Sex = birth() < 0.512 ? 'male' : 'female';
+  const sex: Sex = birth() < boyShare(country.iso3) ? 'male' : 'female';
   const wealth = (1 + Math.floor(birth() * 5)) as Wealth;
 
   const person = stream(key, 'person');
