@@ -1,0 +1,40 @@
+{
+ "reference_year": 2023,
+ "cause_year": 2019,
+ "countries": 217,
+ "excluded_no_wb_metadata": [
+  "AIA",
+  "BES",
+  "BLM",
+  "COK",
+  "ESH",
+  "FLK",
+  "GGY",
+  "GLP",
+  "GUF",
+  "JEY",
+  "MSR",
+  "MTQ",
+  "MYT",
+  "NIU",
+  "REU",
+  "SHN",
+  "SPM",
+  "TKL",
+  "VAT",
+  "WLF"
+ ],
+ "game_region_mapping": "PLACEHOLDER keyed by World Bank region",
+ "scene_region_codes": [
+  "wa",
+  "ne",
+  "sea",
+  "na",
+  "ee",
+  "ru",
+  "cn"
+ ],
+ "manual_country_meta": [
+  "TWN"
+ ]
+}
