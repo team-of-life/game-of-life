@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>One Life · coming soon</title>
+  <meta name="description" content="A contemplative life simulation built on real-world statistics." />
+  <style>
+    :root { color-scheme: dark; --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --accent: #f2b766; --line: #30363d; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(ellipse at top, #1b2433, var(--bg) 60%); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 640px; padding: 48px 24px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+    h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 12px 0 4px; letter-spacing: -.02em; }
+    .lede { color: var(--muted); font-size: 1.1rem; margin: 0 0 32px; }
+    ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+    li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .status { color: var(--muted); white-space: nowrap; }
+    .status.live { color: var(--accent); }
+    footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="dot" aria-hidden="true"></span>
+    <h1>One Life</h1>
+    <p class="lede">Somewhere on Earth, a baby is born every quarter of a second. One of them is you.<br />A slow, reflective life simulation built on real-world statistics.</p>
+    <ol>
+      <li><span>Site and deploy pipeline</span><span class="status live">live</span></li>
+      <li><span>Real-world data (births, life tables, income, schooling)</span><span class="status">collecting</span></li>
+      <li><span>Life engine and country profiles</span><span class="status">in progress</span></li>
+      <li><span>Playable first life</span><span class="status">coming soon</span></li>
+    </ol>
+    <footer>Data will come from public sources such as UN WPP, World Bank and Our World in Data, credited in the game.</footer>
+  </main>
+</body>
+</html>
