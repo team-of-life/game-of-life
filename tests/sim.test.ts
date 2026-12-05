@@ -39,11 +39,22 @@ describe('birth', () => {
 
   it('every layer varies across seeds', () => {
     const lives = seeds(400).map((s) => createLife(s));
-    expect(new Set(lives.map((l) => l.country.id)).size).toBe(COUNTRIES.length);
+    expect(new Set(lives.map((l) => l.country.id)).size).toBeGreaterThan(40);
     expect(new Set(lives.map((l) => l.setting)).size).toBe(2);
     expect(new Set(lives.map((l) => l.sex)).size).toBe(2);
     expect(new Set(lives.map((l) => l.wealth)).size).toBe(5);
     expect(new Set(lives.map((l) => l.traits.join())).size).toBeGreaterThan(30);
+  });
+
+  it('draws from every country in the data, not only the hand-written ones', () => {
+    expect(COUNTRIES.length).toBe(217);
+    const lives = seeds(4000).map((s) => createLife(s));
+    const templated = lives.filter((l) => !l.country.handWritten).length / lives.length;
+    expect(templated).toBeGreaterThan(0.5);
+    expect(templated).toBeLessThan(0.62);
+    const congo = lives.filter((l) => l.country.iso3 === 'COD').length / lives.length;
+    expect(congo).toBeGreaterThan(0.02);
+    expect(congo).toBeLessThan(0.045);
   });
 
   it('the birth lottery follows births per country', () => {
@@ -51,8 +62,9 @@ describe('birth', () => {
     const india = lives.filter((l) => l.country.id === 'india').length / lives.length;
     const thailand = lives.filter((l) => l.country.id === 'thailand').length / lives.length;
     const total = COUNTRIES.reduce((a, c) => a + c.birthsM, 0);
-    expect(india).toBeGreaterThan(23 / total - 0.03);
-    expect(india).toBeLessThan(23 / total + 0.03);
+    const indiaShare = COUNTRIES.find((c) => c.id === 'india')!.birthsM / total;
+    expect(india).toBeGreaterThan(indiaShare - 0.03);
+    expect(india).toBeLessThan(indiaShare + 0.03);
     expect(thailand).toBeLessThan(0.03);
   });
 
@@ -147,3 +159,36 @@ describe('playing a life', () => {
     expect([...SCENES.map((s) => s.id)].filter((id) => !seen.has(id))).toEqual([]);
   });
 });
+
+describe('real data', () => {
+  it('death ages follow the life tables: mean age at death is close to UN life expectancy', () => {
+    const lives = seeds(6000).map((s) => createLife(s));
+    for (const id of ['india', 'nigeria', 'usa']) {
+      const group = lives.filter((l) => l.country.id === id);
+      const mean = group.reduce((a, l) => a + l.deathAge, 0) / group.length;
+      const le = COUNTRIES.find((c) => c.id === id)!.society.lifeExpectancy.value;
+      expect(Math.abs(mean - le)).toBeLessThan(group.length > 400 ? 3 : 6);
+    }
+  });
+
+  it('some lives end in childhood, at real rates', () => {
+    const lives = seeds(4000).map((s) => createLife(s));
+    const nigeriaKids = lives.filter((l) => l.country.id === 'nigeria');
+    const early = nigeriaKids.filter((l) => l.deathAge < 5).length / nigeriaKids.length;
+    expect(early).toBeGreaterThan(0.04);
+    expect(early).toBeLessThan(0.2);
+  });
+
+  it('every life that ends gets a cause of death', () => {
+    for (const s of seeds(300)) {
+      let l = createLife(s);
+      for (let v = viewStage(l); v; v = viewStage(l)) {
+        const c = v.scene.choices.find((x) => !x.locked)!;
+        const r = choose(l, c.id);
+        l = keep(r.life, r.offered[0].id);
+      }
+      expect(ending(l).cause.length).toBeGreaterThan(3);
+    }
+  });
+});
+

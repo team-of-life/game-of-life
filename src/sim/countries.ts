@@ -1,6 +1,18 @@
+import { tx } from './i18n';
+import { noun } from './th-nouns';
+import { real, WORLD, type WorldCountry } from './realdata';
+import { en, LOCAL_LANGUAGE_EN, namesFor, regionFor } from './regions';
+import { COUNTRY_TH } from './th-nouns';
 import type { Country, Stat } from './types';
 
-const stat = (value: number, what: string, source: string): Stat => ({ value, what, source });
+/** `what` follows the current language; value and source never change. */
+const stat = (value: number, what: string, whatTh: string, source: string): Stat => ({
+  value,
+  get what() {
+    return tx(what, whatTh);
+  },
+  source,
+});
 
 const UNESCO = 'UNESCO UIS, upper-secondary completion, rounded';
 const ILO_WORK = 'ILO modelled estimates, female labour-force participation, rounded';
@@ -10,17 +22,22 @@ const WPP = 'UN World Population Prospects 2024, rounded';
 export const DATA_NOTE =
   'Simplified, rounded indicators for a design prototype. Check every figure against its source before public launch.';
 
-export const COUNTRIES: Country[] = [
+const HAND_WRITTEN: Country[] = [
   {
     id: 'india',
-    name: 'India',
+    iso3: 'IND',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('India');
+    },
     birthsM: 23,
     economy: {
       income: 'lower-middle',
       inequality: 'high',
       livelihoods: { city: ['a call centre', 'a garment workshop', 'a phone repair stall', 'a hospital laundry'], countryside: ['the family fields', 'a brick kiln', 'a dairy cooperative'] },
       schoolCost: 'low fees',
-      pension: stat(24, 'of people over retirement age receive a pension', ILO_PENSION),
+      pension: stat(24, 'of people over retirement age receive a pension', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ', ILO_PENSION),
     },
     geography: { climate: 'monsoon', terrain: 'plains', coastal: true, hazards: ['floods', 'heatwaves', 'cyclones'] },
     politics: { government: 'federal parliamentary republic', stability: 'uneasy', militaryService: 'none', passport: 'weak' },
@@ -28,10 +45,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Hindi', 'Bengali', 'Telugu', 'Marathi', 'Tamil'],
       religions: ['Hindu', 'Muslim', 'Sikh', 'Christian'],
       urbanShare: 36,
-      childrenPerWoman: stat(2.0, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(50, 'of girls finish upper secondary school', UNESCO), male: stat(52, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(33, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(72, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(2.0, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(50, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(52, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(33, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(72, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'a fever that comes with the rains',
     },
     texture: {
@@ -49,14 +66,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'china',
-    name: 'China',
+    iso3: 'CHN',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('China');
+    },
     birthsM: 9,
     economy: {
       income: 'upper-middle',
       inequality: 'high',
       livelihoods: { city: ['an electronics factory', 'a delivery app', 'an office tower', 'a noodle restaurant'], countryside: ['the tea terraces', 'the rice paddies', 'a pig farm'] },
       schoolCost: 'low fees',
-      pension: stat(75, 'of people over retirement age receive a pension, often small in the countryside', ILO_PENSION),
+      pension: stat(75, 'of people over retirement age receive a pension, often small in the countryside', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ ซึ่งในชนบทมักได้ไม่มาก', ILO_PENSION),
     },
     geography: { climate: 'continental', terrain: 'hills', coastal: true, hazards: ['floods', 'earthquakes', 'typhoons'] },
     politics: { government: 'one-party state', stability: 'uneasy', militaryService: 'none', passport: 'medium' },
@@ -64,10 +86,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Mandarin', 'Cantonese', 'Wu'],
       religions: ['no religion', 'Buddhist', 'folk traditions'],
       urbanShare: 66,
-      childrenPerWoman: stat(1.0, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(74, 'of girls finish upper secondary school', UNESCO), male: stat(72, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(60, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(78, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(1.0, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(74, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(72, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(60, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(78, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'a winter cough that will not leave',
     },
     texture: {
@@ -85,14 +107,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'nigeria',
-    name: 'Nigeria',
+    iso3: 'NGA',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('Nigeria');
+    },
     birthsM: 7.8,
     economy: {
       income: 'lower-middle',
       inequality: 'high',
       livelihoods: { city: ['a market stall', 'a tailoring shop', 'a bus park', 'a phone shop'], countryside: ['the yam farm', 'cattle herding', 'a cassava mill'] },
       schoolCost: 'low fees',
-      pension: stat(10, 'of people over retirement age receive a pension', ILO_PENSION),
+      pension: stat(10, 'of people over retirement age receive a pension', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ', ILO_PENSION),
     },
     geography: { climate: 'tropical', terrain: 'plains', coastal: true, hazards: ['floods', 'drought in the north', 'heat'] },
     politics: { government: 'federal presidential republic', stability: 'fragile', militaryService: 'none', passport: 'weak' },
@@ -100,10 +127,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Hausa', 'Yoruba', 'Igbo', 'English'],
       religions: ['Muslim', 'Christian', 'traditional faiths'],
       urbanShare: 54,
-      childrenPerWoman: stat(4.5, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(48, 'of girls finish upper secondary school', UNESCO), male: stat(56, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(50, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(54, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(4.5, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(48, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(56, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(50, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(54, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'malaria',
     },
     texture: {
@@ -121,14 +148,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'pakistan',
-    name: 'Pakistan',
+    iso3: 'PAK',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('Pakistan');
+    },
     birthsM: 6.5,
     economy: {
       income: 'lower-middle',
       inequality: 'moderate',
       livelihoods: { city: ['a textile mill', 'a wholesale market', 'a rickshaw', 'a tailoring shop'], countryside: ['the wheat and cotton fields', 'a family buffalo herd', 'a roadside tea stall'] },
       schoolCost: 'low fees',
-      pension: stat(3, 'of people over retirement age receive a pension', ILO_PENSION),
+      pension: stat(3, 'of people over retirement age receive a pension', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ', ILO_PENSION),
     },
     geography: { climate: 'arid', terrain: 'plains', coastal: true, hazards: ['floods', 'heatwaves', 'earthquakes'] },
     politics: { government: 'federal parliamentary republic with a powerful army', stability: 'fragile', militaryService: 'none', passport: 'weak' },
@@ -136,10 +168,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Punjabi', 'Urdu', 'Pashto', 'Sindhi'],
       religions: ['Muslim'],
       urbanShare: 38,
-      childrenPerWoman: stat(3.5, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(23, 'of girls finish upper secondary school', UNESCO), male: stat(27, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(24, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(67, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(3.5, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(23, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(27, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(24, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(67, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'dysentery in the hot months',
     },
     texture: {
@@ -157,14 +189,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'indonesia',
-    name: 'Indonesia',
+    iso3: 'IDN',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('Indonesia');
+    },
     birthsM: 4.4,
     economy: {
       income: 'upper-middle',
       inequality: 'moderate',
       livelihoods: { city: ['a ride-hailing motorbike', 'a shoe factory', 'a warung', 'a shopping mall'], countryside: ['the rice terraces', 'a palm oil estate', 'a fishing boat'] },
       schoolCost: 'low fees',
-      pension: stat(15, 'of people over retirement age receive a pension', ILO_PENSION),
+      pension: stat(15, 'of people over retirement age receive a pension', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ', ILO_PENSION),
     },
     geography: { climate: 'tropical', terrain: 'islands', coastal: true, hazards: ['earthquakes', 'volcanoes', 'floods', 'tsunamis'] },
     politics: { government: 'presidential republic', stability: 'uneasy', militaryService: 'none', passport: 'medium' },
@@ -172,10 +209,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Indonesian', 'Javanese', 'Sundanese'],
       religions: ['Muslim', 'Christian', 'Hindu'],
       urbanShare: 58,
-      childrenPerWoman: stat(2.1, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(64, 'of girls finish upper secondary school', UNESCO), male: stat(62, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(53, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(71, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(2.1, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(64, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(62, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(53, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(71, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'dengue fever',
     },
     texture: {
@@ -193,14 +230,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'usa',
-    name: 'United States',
+    iso3: 'USA',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('United States');
+    },
     birthsM: 3.6,
     economy: {
       income: 'high',
       inequality: 'high',
       livelihoods: { city: ['a hospital', 'a warehouse', 'a software company', 'a restaurant kitchen'], countryside: ['a grain farm', 'a big-box store', 'a trucking company'] },
       schoolCost: 'free',
-      pension: stat(95, 'of people over retirement age receive a pension', ILO_PENSION),
+      pension: stat(95, 'of people over retirement age receive a pension', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ', ILO_PENSION),
     },
     geography: { climate: 'temperate', terrain: 'plains', coastal: true, hazards: ['hurricanes', 'wildfires', 'tornadoes'] },
     politics: { government: 'federal presidential republic', stability: 'stable', militaryService: 'registration', passport: 'strong' },
@@ -208,10 +250,10 @@ export const COUNTRIES: Country[] = [
       languages: ['English', 'Spanish'],
       religions: ['Christian', 'no religion', 'Jewish', 'Muslim'],
       urbanShare: 83,
-      childrenPerWoman: stat(1.6, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(93, 'of girls finish upper secondary school', UNESCO), male: stat(91, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(57, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(79, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(1.6, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(93, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(91, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(57, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(79, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'asthma',
     },
     texture: {
@@ -229,14 +271,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'brazil',
-    name: 'Brazil',
+    iso3: 'BRA',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('Brazil');
+    },
     birthsM: 2.5,
     economy: {
       income: 'upper-middle',
       inequality: 'very high',
       livelihoods: { city: ['a supermarket', 'a building site', 'a call centre', 'a beauty salon'], countryside: ['a soy farm', 'a coffee plantation', 'a cattle ranch'] },
       schoolCost: 'free',
-      pension: stat(90, 'of people over retirement age receive a pension', ILO_PENSION),
+      pension: stat(90, 'of people over retirement age receive a pension', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ', ILO_PENSION),
     },
     geography: { climate: 'tropical', terrain: 'coast', coastal: true, hazards: ['floods', 'landslides', 'drought'] },
     politics: { government: 'federal presidential republic', stability: 'uneasy', militaryService: 'registration', passport: 'strong' },
@@ -244,10 +291,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Portuguese'],
       religions: ['Catholic', 'Evangelical', 'Afro-Brazilian faiths'],
       urbanShare: 88,
-      childrenPerWoman: stat(1.6, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(70, 'of girls finish upper secondary school', UNESCO), male: stat(63, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(53, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(76, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(1.6, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(70, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(63, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(53, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(76, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'dengue fever',
     },
     texture: {
@@ -265,14 +312,19 @@ export const COUNTRIES: Country[] = [
   },
   {
     id: 'thailand',
-    name: 'Thailand',
+    iso3: 'THA',
+    scene: '',
+    handWritten: true,
+    get name() {
+      return noun('Thailand');
+    },
     birthsM: 0.5,
     economy: {
       income: 'upper-middle',
       inequality: 'high',
       livelihoods: { city: ['a car parts factory', 'a 7-Eleven', 'a hotel', 'a street food cart'], countryside: ['the rice fields', 'a rubber plantation', 'a fish farm'] },
       schoolCost: 'free',
-      pension: stat(80, 'of people over retirement age receive a pension or old-age allowance, often small', ILO_PENSION),
+      pension: stat(80, 'of people over retirement age receive a pension or old-age allowance, often small', 'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญหรือเบี้ยยังชีพผู้สูงอายุ ซึ่งมักได้ไม่มาก', ILO_PENSION),
     },
     geography: { climate: 'monsoon', terrain: 'plains', coastal: true, hazards: ['floods', 'drought', 'PM2.5 haze'] },
     politics: { government: 'constitutional monarchy with a history of military coups', stability: 'uneasy', militaryService: 'lottery', passport: 'medium' },
@@ -280,10 +332,10 @@ export const COUNTRIES: Country[] = [
       languages: ['Thai', 'Isan', 'Northern Thai'],
       religions: ['Buddhist', 'Muslim'],
       urbanShare: 54,
-      childrenPerWoman: stat(1.0, 'children per woman', WPP),
-      secondaryCompletion: { female: stat(66, 'of girls finish upper secondary school', UNESCO), male: stat(56, 'of boys finish upper secondary school', UNESCO) },
-      womenInPaidWork: stat(59, 'of women are in paid work', ILO_WORK),
-      lifeExpectancy: stat(79, 'years of life expectancy at birth', WPP),
+      childrenPerWoman: stat(1.0, 'children per woman', 'คน คือจำนวนลูกโดยเฉลี่ยต่อผู้หญิงหนึ่งคน', WPP),
+      secondaryCompletion: { female: stat(66, 'of girls finish upper secondary school', 'ของเด็กผู้หญิงเรียนจบมัธยมปลาย', UNESCO), male: stat(56, 'of boys finish upper secondary school', 'ของเด็กผู้ชายเรียนจบมัธยมปลาย', UNESCO) },
+      womenInPaidWork: stat(59, 'of women are in paid work', 'ของผู้หญิงมีงานที่ได้ค่าจ้าง', ILO_WORK),
+      lifeExpectancy: stat(79, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', WPP),
       commonIllness: 'dengue fever',
     },
     texture: {
@@ -300,6 +352,98 @@ export const COUNTRIES: Country[] = [
     eventsPerDecade: { flood: 0.5, drought: 0.3, coup: 0.25, election: 0.8, unrest: 0.3, epidemic: 0.15, boom: 0.3 },
   },
 ];
+
+const REAL_WPP = 'UN World Population Prospects 2024 (team data pipeline, reference year 2023)';
+const REAL_WDI = 'World Bank WDI (team data pipeline, reference year 2023)';
+const REAL_OWID = 'Our World in Data, upper-secondary gross enrolment (team data pipeline)';
+const ILO_ESTIMATE = 'ILO World Social Protection Report, estimate by income group, rounded';
+
+const pct = (x: number) => Math.min(100, Math.round(x * 100));
+const lifeExpectancy = (r: WorldCountry) =>
+  stat(Math.round(((r.F.e0 + r.M.e0) / 2) * 10) / 10, 'years of life expectancy at birth', 'ปี คืออายุคาดเฉลี่ยเมื่อแรกเกิด', REAL_WPP);
+const children = (r: WorldCountry) => stat(r.tfr, 'children per woman', 'คน คือจำนวนลูกเฉลี่ยต่อผู้หญิงหนึ่งคน', REAL_WPP);
+const womenWorking = (r: WorldCountry) => stat(pct(r.lfpF), 'of women are in the labour force', 'ของผู้หญิงอยู่ในกำลังแรงงาน', REAL_WDI);
+
+/** Rough income group from GDP per person at PPP. */
+function incomeOf(gdp: number): Country['economy']['income'] {
+  return gdp < 3500 ? 'low' : gdp < 12000 ? 'lower-middle' : gdp < 30000 ? 'upper-middle' : 'high';
+}
+
+/** A country without hand-written texture: real statistics plus its region's template. */
+function fromTemplate(r: WorldCountry): Country {
+  const t = regionFor(r.region);
+  const income = incomeOf(r.gdp);
+  const school = (sex: string, th: string) =>
+    stat(pct(r.usec), `of ${sex} are enrolled in upper secondary school`, `ของ${th}ได้เรียนมัธยมปลาย`, REAL_OWID);
+  return {
+    id: r.iso3.toLowerCase(),
+    iso3: r.iso3,
+    scene: r.scene,
+    handWritten: false,
+    get name() {
+      return tx(r.name, r.nameTh);
+    },
+    birthsM: Math.round(r.births / 1e4) / 100,
+    economy: {
+      income,
+      inequality: r.gini < 0.33 ? 'moderate' : r.gini < 0.45 ? 'high' : 'very high',
+      livelihoods: { city: en(t.livelihoods.city), countryside: en(t.livelihoods.countryside) },
+      schoolCost: income === 'high' || income === 'upper-middle' ? 'free' : 'low fees',
+      pension: stat(
+        { low: 10, 'lower-middle': 30, 'upper-middle': 70, high: 95 }[income],
+        'of people over retirement age receive a pension',
+        'ของผู้ที่พ้นวัยเกษียณได้รับเงินบำนาญ',
+        ILO_ESTIMATE,
+      ),
+    },
+    geography: { climate: t.climate, terrain: t.terrain, coastal: true, hazards: en(t.hazards) },
+    politics: {
+      government: 'national government',
+      stability: income === 'low' ? 'fragile' : income === 'lower-middle' ? 'uneasy' : 'stable',
+      militaryService: 'none',
+      passport: income === 'high' ? 'strong' : income === 'upper-middle' ? 'medium' : 'weak',
+    },
+    society: {
+      languages: [LOCAL_LANGUAGE_EN],
+      religions: en(t.religions),
+      urbanShare: pct(r.urban),
+      childrenPerWoman: children(r),
+      secondaryCompletion: { female: school('teenage girls', 'เด็กผู้หญิงวัยรุ่น'), male: school('teenage boys', 'เด็กผู้ชายวัยรุ่น') },
+      womenInPaidWork: womenWorking(r),
+      lifeExpectancy: lifeExpectancy(r),
+      commonIllness: t.illness[0],
+    },
+    texture: {
+      names: namesFor(r.iso3, r.region),
+      foods: en(t.foods),
+      homes: {
+        city: { poor: t.homes.city[0][0], middle: t.homes.city[1][0], rich: t.homes.city[2][0] },
+        countryside: { poor: t.homes.countryside[0][0], middle: t.homes.countryside[1][0], rich: t.homes.countryside[2][0] },
+      },
+      festivals: en(t.festivals),
+      sounds: en(t.sounds),
+      weather: en(t.weather),
+    },
+    eventsPerDecade: t.events,
+  };
+}
+
+/** Replaces the hand-rounded figures with the team's validated per-country data where the two overlap. */
+for (const c of HAND_WRITTEN) {
+  const r = real(c.iso3);
+  const s = c.society;
+  c.scene = r.scene;
+  c.birthsM = Math.round(r.births / 1e4) / 100;
+  s.lifeExpectancy = lifeExpectancy(r);
+  s.childrenPerWoman = children(r);
+  s.womenInPaidWork = womenWorking(r);
+  s.urbanShare = pct(r.urban);
+}
+
+for (const r of WORLD.countries) COUNTRY_TH[r.name] = r.nameTh;
+
+/** Every country in the data, drawn at its real share of births. */
+export const COUNTRIES: Country[] = WORLD.countries.map((r) => HAND_WRITTEN.find((c) => c.iso3 === r.iso3) ?? fromTemplate(r));
 
 export function countryById(id: string): Country {
   const found = COUNTRIES.find((c) => c.id === id);

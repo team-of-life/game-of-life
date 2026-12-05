@@ -1,18 +1,20 @@
 import { COUNTRIES } from './countries';
-import { normal, normalizeSeed, pick, pickDistinct, stream, weighted, type Rng } from './rng';
+import { tx } from './i18n';
+import { drawDeathAge } from './realdata';
+import { normalizeSeed, pick, pickDistinct, stream, weighted, type Rng } from './rng';
 import type { Aptitude, Country, Life, Person, Role, Sex, StageDef, Trait, Wealth } from './types';
 
 export const BORN_YEAR = 2026;
 export const MIN_DEATH_AGE = 22;
 
 export const STAGES: StageDef[] = [
-  { id: 'early', title: 'Early years', from: 0, to: 5 },
-  { id: 'childhood', title: 'Childhood', from: 6, to: 12 },
-  { id: 'youth', title: 'Youth', from: 13, to: 17 },
-  { id: 'coming', title: 'Coming of age', from: 18, to: 24 },
-  { id: 'adult', title: 'Adulthood', from: 25, to: 39 },
-  { id: 'middle', title: 'Middle years', from: 40, to: 59 },
-  { id: 'late', title: 'Late years', from: 60, to: 120 },
+  { id: 'early', get title() { return tx('Early years', 'ปีแรกของชีวิต'); }, from: 0, to: 5 },
+  { id: 'childhood', get title() { return tx('Childhood', 'วัยเด็ก'); }, from: 6, to: 12 },
+  { id: 'youth', get title() { return tx('Youth', 'วัยรุ่น'); }, from: 13, to: 17 },
+  { id: 'coming', get title() { return tx('Coming of age', 'ก้าวเข้าสู่วัยผู้ใหญ่'); }, from: 18, to: 24 },
+  { id: 'adult', get title() { return tx('Adulthood', 'วัยผู้ใหญ่'); }, from: 25, to: 39 },
+  { id: 'middle', get title() { return tx('Middle years', 'วัยกลางคน'); }, from: 40, to: 59 },
+  { id: 'late', get title() { return tx('Late years', 'วัยชรา'); }, from: 60, to: 120 },
 ];
 
 /** The age at which each stage's played moment happens. */
@@ -103,8 +105,7 @@ export function createLife(seed: string): Life {
   };
 
   const fateRng = stream(key, 'fate');
-  const expected = country.society.lifeExpectancy.value + (wealth - 3) * 3;
-  const deathAge = Math.round(Math.min(99, Math.max(MIN_DEATH_AGE, expected + normal(fateRng) * 11)));
+  const deathAge = drawDeathAge(country.iso3, sex, wealth, fateRng);
 
   return {
     seed: key,

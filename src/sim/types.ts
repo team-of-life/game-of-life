@@ -25,6 +25,11 @@ export interface Stat {
 
 export interface Country {
   id: string;
+  iso3: string;
+  /** Pixel-scene theme for this country's region. */
+  scene: string;
+  /** False for countries told through a regional template rather than hand-written texture. */
+  handWritten: boolean;
   name: string;
   /** Births per year, millions. Used to weight the birth lottery. */
   birthsM: number;
@@ -157,6 +162,8 @@ export interface Ending {
   lines: string[];
   kept: Memory[];
   rememberedBy: string[];
+  /** Cause of death drawn from the WHO mix for this age and sex. */
+  cause: string;
   sameSecond: { name: string; country: string; line: string }[];
   sources: string[];
 }

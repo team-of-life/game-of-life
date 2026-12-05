@@ -1,8 +1,11 @@
+import { CAUSE_TH, drawCause, real, sexKey } from './realdata';
 import { DATA_NOTE } from './countries';
+import { tx } from './i18n';
 import { castMember, createLife, SCENE_AGE, stagesFor } from './life';
 import { home, householdPhrase, schoolOdds } from './odds';
 import { pick, stream, weighted } from './rng';
 import { SCENES, type SceneDef } from './scenes';
+import { noun } from './th-nouns';
 import type { ChoiceView, Ending, Life, Memory, StageDef, StageRecord, StageView, WorldEventKind } from './types';
 
 export class LockedChoiceError extends Error {
@@ -49,25 +52,34 @@ function eventText(life: Life, kind: WorldEventKind, year: number): string {
   const h = home(life);
   switch (kind) {
     case 'drought':
-      return `In ${year} the rain did not come. ${life.setting === 'countryside' ? 'The crops failed and the well went dry.' : 'Food prices doubled at the market.'}`;
+      return tx(
+        `In ${year} the rain did not come. ${life.setting === 'countryside' ? 'The crops failed and the well went dry.' : 'Food prices doubled at the market.'}`,
+        `ปี ${year} ฝนไม่ตกเลย ${life.setting === 'countryside' ? 'พืชผลเสียหาย บ่อน้ำแห้งขอด' : 'ราคาอาหารในตลาดพุ่งขึ้นเท่าตัว'}`,
+      );
     case 'flood':
-      return `In ${year} the water rose. It came into ${h} up to the height of a child.`;
+      return tx(`In ${year} the water rose. It came into ${h} up to the height of a child.`, `ปี ${year} น้ำขึ้นสูง ไหลเข้ามาใน${h}จนท่วมสูงเท่าตัวเด็ก`);
     case 'storm':
-      return `In ${year} a storm tore across the ${c.geography.coastal ? 'coast' : 'plains'}. The power was out for nine days.`;
+      return tx(
+        `In ${year} a storm tore across the ${c.geography.coastal ? 'coast' : 'plains'}. The power was out for nine days.`,
+        `ปี ${year} พายุพัดกระหน่ำไปทั่ว${c.geography.coastal ? 'ชายฝั่ง' : 'ที่ราบ'} ไฟฟ้าดับอยู่ 9 วัน`,
+      );
     case 'earthquake':
-      return `In ${year} the ground shook. The cracks in the wall never closed.`;
+      return tx(`In ${year} the ground shook. The cracks in the wall never closed.`, `ปี ${year} แผ่นดินไหว รอยร้าวบนผนังไม่เคยปิดสนิทอีกเลย`);
     case 'epidemic':
-      return `In ${year} a new illness spread. Schools closed and the streets went quiet for months.`;
+      return tx(`In ${year} a new illness spread. Schools closed and the streets went quiet for months.`, `ปี ${year} โรคใหม่แพร่ระบาด โรงเรียนปิด ถนนเงียบงันไปหลายเดือน`);
     case 'currency':
-      return `In ${year} money lost half its worth in a season. Savings became paper.`;
+      return tx(`In ${year} money lost half its worth in a season. Savings became paper.`, `ปี ${year} เงินเสื่อมค่าลงครึ่งหนึ่งภายในฤดูเดียว เงินเก็บกลายเป็นแค่กระดาษ`);
     case 'coup':
-      return `In ${year} soldiers appeared on television and the same music played all day. Life went on, more carefully.`;
+      return tx(
+        `In ${year} soldiers appeared on television and the same music played all day. Life went on, more carefully.`,
+        `ปี ${year} ทหารออกมาพูดทางโทรทัศน์ แล้วเพลงเดิมก็เปิดวนทั้งวัน ชีวิตยังดำเนินต่อไป อย่างระวังตัวมากขึ้น`,
+      );
     case 'unrest':
-      return `In ${year} there were protests, then curfews. People argued about it at every table.`;
+      return tx(`In ${year} there were protests, then curfews. People argued about it at every table.`, `ปี ${year} เกิดการประท้วง ตามมาด้วยเคอร์ฟิว ผู้คนถกเถียงเรื่องนี้กันทุกวงข้าว`);
     case 'boom':
-      return `In ${year} there was work everywhere. New buildings rose where fields had been.`;
+      return tx(`In ${year} there was work everywhere. New buildings rose where fields had been.`, `ปี ${year} งานมีอยู่ทุกหนแห่ง ตึกใหม่ผุดขึ้นบนที่ที่เคยเป็นทุ่งนา`);
     case 'election':
-      return `In ${year} there was an election.`;
+      return tx(`In ${year} there was an election.`, `ปี ${year} มีการเลือกตั้ง`);
   }
 }
 
@@ -75,13 +87,22 @@ function interlude(life: Life, stage: StageDef): string[] {
   const rng = stream(life.seed, `texture:${stage.id}`);
   const t = life.country.texture;
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
-  const lines = [`${cap(pick(rng, t.weather))}. ${cap(pick(rng, t.foods))}. ${cap(pick(rng, t.sounds))}.`];
+  // Draw first, then phrase: the RNG sequence must not depend on the language.
+  const weather = pick(rng, t.weather);
+  const food = pick(rng, t.foods);
+  const sound = pick(rng, t.sounds);
+  const lines = [tx(`${cap(weather)}. ${cap(food)}. ${cap(sound)}.`, `${noun(weather)} ${noun(food)} ${noun(sound)}`)];
   const gm = castMember(life, 'grandmother');
-  if (gm && stage.id === 'childhood' && rng() < 0.5) lines.push(`${gm.name}, your grandmother, died the winter you turned seven.`);
+  if (gm && stage.id === 'childhood' && rng() < 0.5) lines.push(tx(`${gm.name}, your grandmother, died the winter you turned seven.`, `${gm.name} ยายของคุณ จากไปในฤดูหนาวปีที่คุณอายุ 7 ขวบ`));
   const sib = castMember(life, 'sibling');
   if (sib && stage.id === 'coming') {
-    const line = { stays: 'still lives at home', leaves: 'has gone to work far away', struggles: 'is having a hard time', prospers: 'is doing well, and everyone says so' }[sib.fate];
-    lines.push(`${sib.name}, your ${sib.offset < 0 ? 'older' : 'younger'} sibling, ${line}.`);
+    const line = {
+      stays: tx('still lives at home', 'ยังอยู่บ้านหลังเดิม'),
+      leaves: tx('has gone to work far away', 'ไปทำงานไกลบ้าน'),
+      struggles: tx('is having a hard time', 'กำลังเจอช่วงเวลาที่ยากลำบาก'),
+      prospers: tx('is doing well, and everyone says so', 'ไปได้สวย ใครๆ ก็พูดถึง'),
+    }[sib.fate];
+    lines.push(tx(`${sib.name}, your ${sib.offset < 0 ? 'older' : 'younger'} sibling, ${line}.`, `${sib.name} ${sib.offset < 0 ? 'พี่' : 'น้อง'}ของคุณ ${line}`));
   }
   return lines;
 }
@@ -149,15 +170,26 @@ function memoriesFor(life: Life, stage: StageDef, outcome: string, view: StageVi
   const rng = stream(life.seed, `memory:${stage.id}`);
   const people = life.cast.filter((p) => p.present && (p.role !== 'grandmother' || stage.id === 'early'));
   const p = pick(rng, people);
-  const personLine = {
-    curious: `${p.name} asking you questions no one else thought to ask`,
-    stubborn: `${p.name} refusing to give up an argument, even when wrong`,
-    gentle: `${p.name}'s hand on your back when you could not sleep`,
-    restless: `${p.name} pacing the room on a hot night, full of plans`,
-    watchful: `${p.name} noticing you were sad before you said a word`,
-    funny: `${p.name} making you laugh until you could not breathe`,
-    proud: `${p.name} wearing their best clothes for no reason at all`,
-    patient: `${p.name} waiting for you, again, without complaint`,
+  const n = p.name;
+  const personEn = {
+    curious: `${n} asking you questions no one else thought to ask`,
+    stubborn: `${n} refusing to give up an argument, even when wrong`,
+    gentle: `${n}'s hand on your back when you could not sleep`,
+    restless: `${n} pacing the room on a hot night, full of plans`,
+    watchful: `${n} noticing you were sad before you said a word`,
+    funny: `${n} making you laugh until you could not breathe`,
+    proud: `${n} wearing their best clothes for no reason at all`,
+    patient: `${n} waiting for you, again, without complaint`,
+  }[p.trait];
+  const personTh = {
+    curious: `${n} ถามคำถามที่ไม่มีใครคิดจะถามคุณ`,
+    stubborn: `${n} ไม่ยอมเลิกเถียง แม้ตัวเองจะเป็นฝ่ายผิด`,
+    gentle: `มือของ ${n} ที่วางบนหลังคุณในคืนที่คุณนอนไม่หลับ`,
+    restless: `${n} เดินไปมาในห้องคืนที่อากาศร้อน หัวเต็มไปด้วยแผนการ`,
+    watchful: `${n} รู้ว่าคุณเศร้าตั้งแต่ก่อนคุณจะเอ่ยปากสักคำ`,
+    funny: `${n} ทำให้คุณหัวเราะจนหายใจไม่ทัน`,
+    proud: `${n} แต่งชุดที่ดีที่สุดโดยไม่มีเหตุผลอะไรเลย`,
+    patient: `${n} รอคุณอยู่อีกครั้ง โดยไม่บ่นสักคำ`,
   }[p.trait];
   const second: Memory = view.event
     ? { id: `${stage.id}-world`, kind: 'world', text: view.event.text }
@@ -165,7 +197,7 @@ function memoriesFor(life: Life, stage: StageDef, outcome: string, view: StageVi
   return [
     { id: `${stage.id}-choice`, kind: 'choice', text: outcome },
     second,
-    { id: `${stage.id}-person`, kind: 'person', text: `${personLine[0].toUpperCase()}${personLine.slice(1)}.` },
+    { id: `${stage.id}-person`, kind: 'person', text: tx(`${personEn[0].toUpperCase()}${personEn.slice(1)}.`, personTh) },
   ];
 }
 
@@ -182,42 +214,61 @@ const has = (l: Life, f: string) => l.flags.includes(f);
 
 export function ending(life: Life): Ending {
   const age = life.deathAge;
-  const le = life.country.society.lifeExpectancy.value;
-  const placeLine = { home: `close to where you were born`, city: `in the city`, abroad: `far from ${life.country.name}` }[life.place];
+  const le = Math.round(real(life.country.iso3)[sexKey(life.sex)].e0 * 10) / 10;
+  const causeEn = drawCause(life.country.iso3, life.sex, age, stream(life.seed, 'cause'));
+  const cause = tx(causeEn, CAUSE_TH[causeEn] ?? causeEn);
+  const placeLine = {
+    home: tx(`close to where you were born`, 'ใกล้กับที่ที่คุณเกิด'),
+    city: tx(`in the city`, 'ในเมือง'),
+    abroad: tx(`far from ${life.country.name}`, `ไกลจาก${life.country.name}`),
+  }[life.place];
   const shape =
     age < 45
-      ? 'A short life'
+      ? tx('A short life', 'ชีวิตที่สั้น')
       : has(life, 'abroad')
-        ? 'A life in two places'
+        ? tx('A life in two places', 'ชีวิตในสองแผ่นดิน')
         : has(life, 'rooted') || life.place === 'home'
-          ? 'A rooted life'
+          ? tx('A rooted life', 'ชีวิตที่หยั่งรากอยู่กับที่')
           : age >= le + 8
-            ? 'A long life'
-            : 'A life on the move';
+            ? tx('A long life', 'ชีวิตที่ยืนยาว')
+            : tx('A life on the move', 'ชีวิตที่ไม่เคยหยุดเดินทาง');
 
   const remembered: string[] = [];
-  if (has(life, 'children')) remembered.push(has(life, 'big-family') ? 'your children and their children' : 'your daughter');
+  if (has(life, 'children')) remembered.push(has(life, 'big-family') ? tx('your children and their children', 'ลูกๆ และหลานๆ ของคุณ') : tx('your daughter', 'ลูกสาวของคุณ'));
   const friend = castMember(life, 'friend');
   if (friend && (has(life, 'reunited') || has(life, 'friend-close'))) remembered.push(friend.name);
   const sib = castMember(life, 'sibling');
-  if (sib && sib.offset > 0) remembered.push(`${sib.name}, your younger sibling`);
-  if (has(life, 'carer') || has(life, 'brought-mother')) remembered.push('the neighbours who saw you care for your mother');
-  if (remembered.length === 0) remembered.push('a few neighbours, for a while');
+  if (sib && sib.offset > 0) remembered.push(tx(`${sib.name}, your younger sibling`, `${sib.name} น้องของคุณ`));
+  if (has(life, 'carer') || has(life, 'brought-mother')) remembered.push(tx('the neighbours who saw you care for your mother', 'เพื่อนบ้านที่เคยเห็นคุณดูแลแม่'));
+  if (remembered.length === 0) remembered.push(tx('a few neighbours, for a while', 'เพื่อนบ้านไม่กี่คน อยู่ได้พักหนึ่ง'));
 
+  const odds = Math.round(schoolOdds(life));
   const lines = [
-    `You were born in ${life.setting === 'city' ? 'a city' : 'the countryside'} in ${life.country.name} in ${life.bornYear}, into ${householdPhrase(life)}.`,
-    `You died at ${age}, in ${life.bornYear + age}, ${placeLine}. Life expectancy where you were born was about ${le}.`,
+    tx(
+      `You were born in ${life.setting === 'city' ? 'a city' : 'the countryside'} in ${life.country.name} in ${life.bornYear}, into ${householdPhrase(life)}.`,
+      `คุณเกิดปี ${life.bornYear} ใน${life.setting === 'city' ? 'เมืองแห่งหนึ่ง' : 'ชนบท'}ของ${life.country.name} ใน${householdPhrase(life)}`,
+    ),
+    tx(
+      `You died at ${age}, in ${life.bornYear + age}, ${placeLine}. Life expectancy where you were born was about ${le}.`,
+      `คุณจากไปเมื่ออายุ ${age} ปี ในปี ${life.bornYear + age} ${placeLine} อายุคาดเฉลี่ยของที่ที่คุณเกิดอยู่ที่ราว ${le} ปี`,
+    ),
+    tx(
+      `The cause was ${causeEn.toLowerCase()}, drawn from the WHO record of how people of your age and sex die in ${life.country.name}.`,
+      `สาเหตุคือ${cause} สุ่มจากข้อมูลของ WHO ว่าคนเพศและวัยเดียวกับคุณใน${life.country.name}เสียชีวิตด้วยสาเหตุใด`,
+    ),
   ];
-  if (has(life, 'secondary')) lines.push(`You finished upper school, which your odds put at about ${Math.round(schoolOdds(life))}%.`);
-  else lines.push(`You did not finish upper school; from where you started, the odds were about ${Math.round(schoolOdds(life))}%.`);
+  if (has(life, 'secondary')) lines.push(tx(`You finished upper school, which your odds put at about ${odds}%.`, `คุณเรียนจบมัธยมปลาย ซึ่งโอกาสของคุณอยู่ที่ราว ${odds}%`));
+  else lines.push(tx(`You did not finish upper school; from where you started, the odds were about ${odds}%.`, `คุณไม่ได้เรียนจบมัธยมปลาย จากจุดที่คุณเริ่มต้น โอกาสมีอยู่ราว ${odds}%`));
 
   const sources = new Set<string>();
   const s = life.country.society;
   [s.secondaryCompletion.female, s.womenInPaidWork, s.lifeExpectancy, s.childrenPerWoman, life.country.economy.pension].forEach((x) => sources.add(x.source));
+  sources.add('WHO Global Health Estimates 2019 (causes of death)');
   sources.add(DATA_NOTE);
 
   return {
     age,
+    cause,
     year: life.bornYear + age,
     shape,
     lines,
@@ -233,11 +284,17 @@ export function sameSecond(life: Life): Ending['sameSecond'] {
   return [1, 2, 3].map((n) => {
     const other = createLife(`${life.seed}#${n}`);
     const school = other.luck.school * 100 <= schoolOdds(other);
-    const line = `${other.setting === 'city' ? 'City' : 'Countryside'}, ${['poorest fifth', 'poor', 'middle-income', 'comfortable', 'richest fifth'][other.wealth - 1]}. ${school ? 'Finished upper school.' : 'Left school early.'} Lived to ${other.deathAge}.`;
+    const line = tx(
+      `${other.setting === 'city' ? 'City' : 'Countryside'}, ${['poorest fifth', 'poor', 'middle-income', 'comfortable', 'richest fifth'][other.wealth - 1]}. ${school ? 'Finished upper school.' : 'Left school early.'} Lived to ${other.deathAge}.`,
+      `${other.setting === 'city' ? 'ในเมือง' : 'ชนบท'} ${['ครอบครัวจนที่สุดหนึ่งในห้า', 'ครอบครัวยากจน', 'ครอบครัวรายได้ปานกลาง', 'ครอบครัวมีอันจะกิน', 'ครอบครัวรวยที่สุดหนึ่งในห้า'][other.wealth - 1]} ${school ? 'เรียนจบมัธยมปลาย' : 'ออกจากโรงเรียนก่อนจบ'} มีชีวิตอยู่จนอายุ ${other.deathAge} ปี`,
+    );
     return { name: `${other.given} ${other.family}`, country: other.country.name, line };
   });
 }
 
 export function describeBirth(life: Life): string {
-  return `${life.given} ${life.family}. Born ${life.bornYear} in ${life.setting === 'city' ? 'a city' : 'the countryside'} in ${life.country.name}, ${life.sex === 'female' ? 'a girl' : 'a boy'}, into ${['the poorest fifth of households', 'a poor household', 'a middle-income household', 'a comfortable household', 'the richest fifth of households'][life.wealth - 1]}. Home is ${home(life)}.`;
+  return tx(
+    `${life.given} ${life.family}. Born ${life.bornYear} in ${life.setting === 'city' ? 'a city' : 'the countryside'} in ${life.country.name}, ${life.sex === 'female' ? 'a girl' : 'a boy'}, into ${['the poorest fifth of households', 'a poor household', 'a middle-income household', 'a comfortable household', 'the richest fifth of households'][life.wealth - 1]}. Home is ${home(life)}.`,
+    `${life.given} ${life.family} เกิดปี ${life.bornYear} ใน${life.setting === 'city' ? 'เมืองแห่งหนึ่ง' : 'ชนบท'}ของ${life.country.name} เป็น${life.sex === 'female' ? 'เด็กผู้หญิง' : 'เด็กผู้ชาย'}ใน${['ครอบครัวกลุ่มที่จนที่สุดหนึ่งในห้า', 'ครอบครัวยากจน', 'ครอบครัวรายได้ปานกลาง', 'ครอบครัวที่มีอันจะกิน', 'ครอบครัวกลุ่มที่รวยที่สุดหนึ่งในห้า'][life.wealth - 1]} บ้านคือ${home(life)}`,
+  );
 }
