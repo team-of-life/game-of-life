@@ -1,7 +1,8 @@
 // Plays one life as text.
-//   node tools/life-play.ts [SEED] [--plan dense|even|full] [--country thailand] [--auto random|health|money|bonds|knowledge|joy|balanced]
+//   node tools/life-play.ts [SEED] [--plan dense|even|full] [--country NGA] [--auto random|health|money|bonds|knowledge|joy|balanced]
 // Without --auto you choose by typing a number. With it, the whole life is printed.
 import { createInterface } from 'node:readline/promises';
+import { COUNTRIES } from '../src/sim/countries.ts';
 import { stream } from '../src/sim/rng.ts';
 import { POLICIES } from '../src/lifesim/batch.ts';
 import { Session } from '../src/lifesim/engine.ts';
@@ -18,7 +19,11 @@ const seed = args.find((a) => !flagged.has(a)) ?? `LIFE-${Date.now().toString(36
 const auto = flag('auto');
 if (auto && !(auto in POLICIES)) throw new Error(`Unknown player "${auto}". Use one of: ${Object.keys(POLICIES).join(', ')}`);
 
-const session = new Session(seed, { plan: (flag('plan') ?? 'dense') as PlanName, birth: flag('country') ? { country: flag('country') } : undefined });
+// --country takes a three-letter code (NGA) or the game's own id for the country.
+const asked = flag('country');
+const country = asked ? COUNTRIES.find((c) => c.iso3 === asked.toUpperCase() || c.id === asked.toLowerCase()) : undefined;
+if (asked && !country) throw new Error(`Unknown country "${asked}". Use a three-letter code such as NGA.`);
+const session = new Session(seed, { plan: (flag('plan') ?? 'dense') as PlanName, birth: country ? { country: country.id } : undefined });
 const rl = auto ? null : createInterface({ input: process.stdin, output: process.stdout });
 const rng = stream(seed, 'policy');
 

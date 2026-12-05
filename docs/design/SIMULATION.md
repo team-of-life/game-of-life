@@ -12,7 +12,7 @@ The code is in `src/lifesim/`. It does not touch the illustrated game in `src/si
 | In a terminal | `npm run sim:play` |
 | Let a rule play it | `npm run sim:play -- --auto health` (also `money`, `bonds`, `knowledge`, `joy`, `balanced`, `random`) |
 
-Options for the browser page go in the address: `?seed=NAME` replays the same life, `&plan=dense`, `even` or `full` changes how many decisions a life holds, and `&country=NGA` fixes the birthplace by its three-letter code. The terminal takes the same as `SEED --plan full --country nga`.
+Options for the browser page go in the address: `?seed=NAME` replays the same life, `&plan=dense`, `even` or `full` changes how many decisions a life holds, and `&country=NGA` fixes the birthplace by its three-letter code. The terminal takes the same: `npm run sim:play -- NAME --plan full --country NGA`.
 
 ## Change it
 
