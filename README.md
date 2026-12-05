@@ -18,3 +18,14 @@ npm run dev     # local dev server
 npm test        # simulation tests
 npm run build   # type-check and build to dist/
 ```
+
+## Decision simulation (text only)
+
+`src/lifesim/` is a working model of the design in `docs/design/EXPERIENCE_DESIGN.md`: decisions, four stat bars, money as an amount, rewards and penalties. It has no visual design and is separate from the illustrated game in `src/ui/`.
+
+- In the browser: `/sim.html` on the dev server or the live site. Add `?seed=NAME` to replay a life.
+- In the terminal: `npm run sim:play -- [SEED] [--auto random|balanced|health|money|bonds|knowledge|joy] [--country thailand]`
+  (country ids are the lower-case ISO3 code, such as `nor`, or the English name for the eight hand-written countries)
+- Tuning report over many lives: `npm run sim:report -- --lives 2000`
+
+Decisions live in `src/lifesim/content/`, and every tunable number in `src/lifesim/tuning.ts`. Births, life expectancy, GDP per person and income shares come from `data/game/` through `src/sim/realdata.ts`.

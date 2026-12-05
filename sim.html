@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>One Life: decision simulation (text only)</title>
+    <style>
+      body { margin: 0; background: #f4f3ef; color: #1c1c1c; font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
+      header { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: baseline; font-size: 0.85rem; color: #555; }
+      header a { color: inherit; }
+      pre { font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; background: #fff; border: 1px solid #d6d3cb; border-radius: 6px; padding: 0.75rem; overflow-x: auto; white-space: pre-wrap; }
+      h1 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }
+      p { margin: 0.35rem 0; }
+      p.small { font-size: 0.85rem; color: #555; padding-left: 1.4rem; }
+      p.changed { font-weight: 600; margin-top: 0.75rem; }
+      button { font: inherit; cursor: pointer; }
+      .card { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #1c1c1c; border-radius: 8px; padding: 0.7rem 0.9rem; margin: 0.6rem 0; }
+      .card:hover, .card:focus-visible { background: #fffbe6; }
+      .card strong { display: block; }
+      .card span { display: block; font-size: 0.85rem; color: #444; }
+      .card.closed { border: 2px dashed #999; color: #666; cursor: default; background: transparent; }
+      .next { background: #1c1c1c; color: #fff; border: 0; border-radius: 8px; padding: 0.7rem 1.4rem; margin-top: 1rem; }
+      footer { margin-top: 2rem; font-size: 0.8rem; color: #666; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>Decision simulation, text only</strong>
+        <span id="seed"></span>
+        <a href="/">The illustrated game</a>
+      </header>
+      <div id="sim" aria-live="polite"></div>
+      <footer>
+        A working model of the decisions, stats and money, for trying the design and tuning it. No visual design. Add
+        <code>?seed=NAME</code> to replay a life, <code>&amp;plan=dense|even|full</code> to change how many decisions a life holds.
+      </footer>
+    </main>
+    <script type="module" src="/src/lifesim/page.ts"></script>
+  </body>
+</html>

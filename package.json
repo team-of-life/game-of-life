@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sim:play": "node --no-deprecation --import ./tools/register.mjs tools/life-play.ts",
+    "sim:report": "node --no-deprecation --import ./tools/register.mjs tools/life-report.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
